@@ -27,7 +27,6 @@
     import { chatNotificationStore } from "../../../Stores/ProximityNotificationStore";
     import { selectedRoomStore } from "../../../Chat/Stores/SelectRoomStore";
     import { navChat } from "../../../Chat/Stores/ChatStore";
-    import { chatSidebarWidthStore, hideActionBarStoreBecauseOfChatBar } from "../../../Chat/ChatSidebarWidthStore";
     import {
         activeSubMenuStore,
         mediaSettingsOpenStore,
@@ -49,6 +48,8 @@
         videoStreamElementsStore,
     } from "../../../Stores/PeerStore";
     import { localUserStore } from "../../../Connection/LocalUserStore";
+    import { coWebsiteRatio, coWebsites } from "../../../Stores/CoWebsiteStore";
+    import SayPopUp from "../../PopUp/SayPopUp.svelte";
     import { popupStore } from "../../../Stores/PopupStore";
     import { playersStore } from "../../../Stores/PlayersStore";
     import { displayEmote, emoteDataStore, isEmoteIndex } from "../../../Stores/EmoteStore";
@@ -78,6 +79,14 @@
         teclaDelMapa,
         veAdministracion,
     } from "./interfaz";
+
+    interface Props {
+        /** Lo que tapan del mapa el chat, por la izquierda, y el editor, por la derecha (en píxeles). */
+        izquierda?: number;
+        derecha?: number;
+    }
+
+    let { izquierda = 0, derecha = 0 }: Props = $props();
 
     const juego = gameManager.getCurrentGameScene();
     const mapa = nombreDelMapa();
@@ -158,8 +167,18 @@
                 cerca.unreadNotificationCount.set(0);
             }
         }
+        // Con una página abierta al lado, se le quita ancho a ella: si no, el chat taparía el mapa entero
+        const libre = window.innerWidth - 335 - 320;
+        if (libre > 300 && $coWebsites.length > 0 && $coWebsiteRatio * window.innerWidth > libre)
+            coWebsiteRatio.set(libre / window.innerWidth);
         chatVisibilityStore.set(true);
         analyticsClient.openedChat();
+    }
+
+    /** Con el foco en un botón, ESPACIO e Intro son para ese botón: el juego no se entera (ni hace el café, ni abre «Decir»). */
+    function noPasarAlJuego(evento: KeyboardEvent) {
+        if ((evento.key === " " || evento.key === "Enter") && evento.target instanceof HTMLButtonElement)
+            evento.stopPropagation();
     }
 
     // ---------- lo que pone el mapa ----------
@@ -191,6 +210,11 @@
         cerrarPanel();
         teclaDelMapa(tecla);
     }
+    function decir() {
+        cerrarPanel();
+        popupStore.addPopup(SayPopUp, { type: "say" }, "say");
+        analyticsClient.openSayBubble();
+    }
     function emote(n: number) {
         cerrarPanel();
         if (isEmoteIndex(n)) displayEmote(n);
@@ -198,15 +222,15 @@
 
     const gente = $derived([...$playersStore.values()]);
     const enConversacion = $derived($isInRemoteConversation);
-    const escondida = $derived(
-        $hideActionBarStoreBecauseOfChatBar || ($videoStreamElementsStore.length > 0 && $highlightFullScreen),
-    );
+    const escondida = $derived($videoStreamElementsStore.length > 0 && $highlightFullScreen);
     const teclado = window.matchMedia("(hover: hover)").matches;
 </script>
 
 <svelte:window
     onkeydown={(e) => {
-        if (e.key === "Escape" && $panelAbierto === "gestos") cerrarPanel();
+        if (e.key !== "Escape") return;
+        if ($panelAbierto === "gestos") cerrarPanel();
+        if ($mediaSettingsOpenStore) mediaSettingsOpenStore.set(false);
     }}
 />
 
@@ -222,7 +246,9 @@
         class="ui"
         onclickcapture={soltarElFoco}
         class:con-panel={$panelAbierto !== null && $panelAbierto !== "gestos"}
-        style:left="{$chatVisibilityStore ? $chatSidebarWidthStore : 0}px"
+        style:left="{izquierda}px"
+        style:right="{derecha}px"
+        onkeydown={noPasarAlJuego}
     >
         <div class="arriba">
             <button
@@ -277,7 +303,7 @@
         {#if $panelAbierto === "gestos"}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
             <div class="fuera" onclick={cerrarPanel}></div>
-            <div class="abanico">
+            <div class="abanico" class:sube={$popupStore.length > 0}>
                 <div class="caras">
                     {#each [...$emoteDataStore.entries()] as [n, e] (n)}<button
                             type="button"
@@ -285,6 +311,9 @@
                             aria-label={e.name}>{e.emoji}</button
                         >{/each}
                 </div>
+                <button type="button" class="p" onclick={decir}
+                    ><Icono nombre="chat" />Decir algo{#if teclado}<kbd>Intro</kbd>{/if}</button
+                >
                 {#each GESTOS as g (g.tecla)}
                     <button type="button" class="p" onclick={() => gesto(g.tecla)}
                         ><Icono nombre={g.icono} />{g.texto}{#if teclado}<kbd>{g.letra}</kbd>{/if}</button
@@ -747,6 +776,9 @@
             right: calc(14px + env(safe-area-inset-right, 0px));
             bottom: calc(var(--hsi-barra) + 84px);
         }
+        .abanico.sube {
+            bottom: calc(var(--hsi-barra) + 150px);
+        }
         .n.estrecho {
             display: block;
         }
@@ -787,6 +819,37 @@
             max-width: 420px;
         }
         .con-panel .suelto {
+            display: none;
+        }
+    }
+    /* Una tira de mapa (el chat o una página abiertos, en un móvil): solo lo que no puede faltar, de arriba abajo */
+    @container main-layout (max-width: 300px) {
+        .barra {
+            left: 0;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            margin: auto;
+            width: min(56px, 100%);
+            height: max-content;
+            flex-direction: column;
+            padding: 4px;
+        }
+        .barra button {
+            flex: none;
+            width: 100%;
+            min-height: 48px;
+        }
+        .t,
+        .barra .ir,
+        .barra .tareas,
+        .arriba,
+        .pincha,
+        .silencio,
+        .camino,
+        .suelto,
+        .abanico,
+        .hueco {
             display: none;
         }
     }

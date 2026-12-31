@@ -19,6 +19,15 @@
     let origen: number | null = $state(null);
     const antes = document.activeElement;
 
+    // Con una página abierta al lado, en un móvil casi no queda mapa: la hoja sale entonces por encima de todo
+    const hueco = document.getElementById("main-layout");
+    const sinSitio = !hueco || hueco.clientHeight < 340 || hueco.clientWidth < 300;
+    function alCuerpo(capa: HTMLElement) {
+        if (!sinSitio) return;
+        document.body.appendChild(capa);
+        return () => capa.remove();
+    }
+
     onMount(() => hoja?.focus({ preventScroll: true }));
     onDestroy(() => {
         if (antes instanceof HTMLElement && antes.isConnected) antes.focus({ preventScroll: true });
@@ -51,28 +60,51 @@
 
 <svelte:window onkeydowncapture={teclas} />
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="hs-fuera" onclick={onclose}></div>
-<div
-    class="hs-hoja"
-    role="dialog"
-    aria-label={titulo}
-    tabindex="-1"
-    bind:this={hoja}
-    style:transform={tiron ? `translateY(${tiron}px)` : undefined}
-    style:transition={origen === null ? undefined : "none"}
->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <header onpointerdown={empieza} onpointermove={arrastra} onpointerup={suelta} onpointercancel={suelta}>
-        <h2>{titulo}</h2>
-        <button type="button" class="hs-x" aria-label="Cerrar" onclick={onclose}
-            ><Icono nombre="cerrar" lado={22} grosor={2.2} /></button
-        >
-    </header>
-    <div class="hs-cuerpo">{@render children()}</div>
+<div class="hs-capa" class:suelta={sinSitio} {@attach alCuerpo}>
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="hs-fuera" onclick={onclose}></div>
+    <div
+        class="hs-hoja"
+        role="dialog"
+        aria-label={titulo}
+        tabindex="-1"
+        bind:this={hoja}
+        style:transform={tiron ? `translateY(${tiron}px)` : undefined}
+        style:transition={origen === null ? undefined : "none"}
+    >
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <header onpointerdown={empieza} onpointermove={arrastra} onpointerup={suelta} onpointercancel={suelta}>
+            <h2>{titulo}</h2>
+            <button type="button" class="hs-x" aria-label="Cerrar" onclick={onclose}
+                ><Icono nombre="cerrar" lado={22} grosor={2.2} /></button
+            >
+        </header>
+        <div class="hs-cuerpo">{@render children()}</div>
+    </div>
 </div>
 
 <style>
+    .hs-capa {
+        position: absolute;
+        inset: 0;
+        pointer-events: none !important;
+    }
+    .hs-capa.suelta {
+        position: fixed;
+        z-index: 2000;
+    }
+    .suelta .hs-fuera {
+        background: rgba(26, 20, 40, 0.45);
+    }
+    .suelta .hs-hoja {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: 460px;
+        margin: 0 auto;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        max-height: calc(100% - 40px - env(safe-area-inset-top, 0px));
+    }
     .hs-fuera {
         position: absolute;
         inset: 0;
@@ -132,6 +164,7 @@
         padding: 4px 14px 16px;
         display: grid;
         gap: 14px;
+        grid-auto-rows: max-content;
         align-content: start;
     }
     @keyframes hs-entra {

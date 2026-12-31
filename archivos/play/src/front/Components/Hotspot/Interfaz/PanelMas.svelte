@@ -175,7 +175,9 @@
     function ponerEstado(e: RequestedStatus | AvailabilityStatus.ONLINE) {
         resetAllStatusStoreExcept(e === AvailabilityStatus.ONLINE ? null : e);
     }
-    const mapaVisible = get(mapMenuVisibleStore);
+    // El editor y el explorador del mapa piden sitio y ratón: en un móvil no tenían ni botón de cerrar
+    const mapaVisible =
+        get(mapMenuVisibleStore) && window.innerWidth >= 900 && window.matchMedia("(hover: hover)").matches;
     const enGrupo = $derived($bottomActionBarVisibilityStore && !$inLivekitStore);
 </script>
 

@@ -88,7 +88,7 @@ index aa16318..e8e73d4 100644
      {/key}
      <MainModal />
 diff --git a/play/src/front/Components/MainLayout.svelte b/play/src/front/Components/MainLayout.svelte
-index b9fd7ca..ed596e1 100644
+index b9fd7ca..e1036a6 100644
 --- a/play/src/front/Components/MainLayout.svelte
 +++ b/play/src/front/Components/MainLayout.svelte
 @@ -45,7 +45,7 @@
@@ -142,7 +142,7 @@ index b9fd7ca..ed596e1 100644
          </div>
 -        <ActionBar />
 +        <!-- HOT SPOT S.L. (parche 16): la barra de la casa, en lugar de la ActionBar de WorkAdventure -->
-+        <Barra />
++        <Barra izquierda={marginLeft} derecha={marginRight} />
      </div>
  </div>
  

@@ -27,18 +27,25 @@
         onpulsar();
     }
 
+    /** Con el foco en el aviso, ESPACIO ya lo pulsa: que no le llegue también al juego. */
+    function tecla(evento: KeyboardEvent) {
+        if (evento.key === " " || evento.key === "Enter") evento.stopPropagation();
+    }
+
     onMount(() => userInputManager.addSpaceEventListener(onpulsar));
     onDestroy(() => userInputManager.removeSpaceEventListener(onpulsar));
 </script>
 
 {#if aviso.accion || siempreBoton}
-    <button type="button" class="hs-aviso hs-accion" onclick={pulsar} data-testid="hs-accion">
+    <button type="button" class="hs-aviso hs-accion" onclick={pulsar} onkeydown={tecla} data-testid="hs-accion">
         <Icono nombre={hablar ? "chat" : siempreBoton ? "abrir" : "mano"} lado={22} grosor={2.2} /><span
             >{aviso.texto}</span
         >{#if teclado}<kbd>Espacio</kbd>{/if}
     </button>
 {:else}
-    <button type="button" class="hs-aviso hs-mensaje" onclick={pulsar} aria-live="polite">{aviso.texto}</button>
+    <button type="button" class="hs-aviso hs-mensaje" onclick={pulsar} onkeydown={tecla} aria-live="polite"
+        >{aviso.texto}</button
+    >
 {/if}
 
 <style>

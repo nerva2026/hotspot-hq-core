@@ -238,7 +238,7 @@
         gap: 6px;
     }
     .salas button {
-        min-height: 40px;
+        min-height: 44px;
         padding: 0 14px;
         border-radius: 13px;
         background: #fff;

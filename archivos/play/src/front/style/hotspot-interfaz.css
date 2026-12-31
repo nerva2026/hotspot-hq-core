@@ -80,8 +80,32 @@ h3 {
 }
 @container main-layout (max-width: 860px) {
     /* A la izquierda queda la palanca: el botón de lo que se puede hacer, a la derecha, a mano del pulgar */
-    .hs-avisos {
-        left: 60px;
+    #main-layout .hs-avisos .popupwrapper {
+        max-width: 100%;
+    }
+    #main-layout .hs-avisos .hs-aviso {
+        margin-left: 46px;
+    }
+    /* (las ventanitas de WorkAdventure, como «Decir», a lo ancho) */
+    #main-layout .hs-avisos .popupwrapper:has(.popup-container) {
+        width: 100%;
+    }
+    .popup-container > div {
+        padding: 12px 14px;
+    }
+    .popup-container > div > *,
+    [data-testid="say-popup"] {
+        width: 100%;
+        min-width: 0;
+    }
+    [data-testid="say-popup"] > :last-child,
+    [data-testid="say-popup"] > :last-child > :first-child {
+        flex: 1;
+        min-width: 0;
+    }
+    [data-testid="say-popup"] input {
+        width: 100%;
+        min-width: 0;
     }
     #main-layout .hs-avisos .popups {
         align-items: flex-end;
@@ -94,12 +118,20 @@ h3 {
 }
 .popup-container {
     border-radius: 20px !important;
-    background: var(--hsi-marfil) !important;
-    color: var(--hsi-tinta) !important;
+    background: var(--hsi-tinta) !important;
     box-shadow: var(--hsi-sombra);
+}
+/* (WorkAdventure amplía el texto a ×1,2 en pantallas pequeñas y se salía por los lados: ya es del tamaño que toca) */
+#main-layout .responsive-message {
+    scale: none;
 }
 .popup-container .buttons-wrapper {
     background: transparent !important;
+}
+
+/* Los mandos del mapa cuando se explora o se edita, por encima de la barra */
+[data-testid="actions-explorer"] {
+    bottom: calc(var(--hsi-barra) + 8px) !important;
 }
 
 /* La franja de WA.ui.banner (el cumpleaños, quién pincha): una pieza más, encima de la barra */
@@ -122,6 +154,11 @@ h3 {
     right: 12px;
     max-width: min(420px, calc(100% - 24px));
 }
+.hs-tostadas .responsive-message {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+}
 .hs-tostadas > * {
     max-width: 100%;
     white-space: normal;
@@ -133,7 +170,7 @@ h3 {
     background-color: var(--hsi-tinta);
 }
 /* (con una página abierta encima, en un móvil, casi no queda mapa: ahí no caben) */
-@container main-layout (max-height: 240px) {
+@container main-layout (max-height: 240px) or (max-width: 300px) {
     .hs-tostadas,
     .hs-avisos {
         display: none;
@@ -187,6 +224,10 @@ h3 {
     background: #fff;
     border-radius: 18px;
     padding: 6px;
+}
+.hs-de-wa button,
+.hs-de-wa .group {
+    min-height: 44px;
 }
 .hs-de-wa:not(:has(button, [data-testid], .group)) {
     display: none;
