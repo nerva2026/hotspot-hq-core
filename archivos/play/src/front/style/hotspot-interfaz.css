@@ -1,0 +1,275 @@
+/*
+ * HOT SPOT S.L. · la interfaz limpia (parche 16, v0.5.0): el mundo es de píxeles; lo que va encima, no.
+ *
+ * Las piezas propias (la barra, los paneles, los avisos) llevan su estilo en Components/Hotspot/Interfaz/. Aquí está lo
+ * común (la letra, los colores y las medidas, `--hsi-…`) y lo que pone de la casa las pantallas que son de WorkAdventure
+ * (el chat, los ajustes, las de entrada): la misma letra, esquinas suaves y sin adornos, sobre fondo oscuro.
+ */
+@font-face {
+    font-family: "Outfit";
+    src: url("/static/fonts/hotspot/outfit.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root,
+[data-theme="default"] {
+    --hsi-letra: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --hsi-marfil: #f7f4e8;
+    --hsi-tinta: #1a1a1a;
+    --hsi-gris: #625c55;
+    --hsi-granate: #6d0808;
+    --hsi-naranja: #ff5900;
+    --hsi-sombra: 0 6px 22px rgba(26, 20, 40, 0.32), 0 1px 3px rgba(26, 20, 40, 0.18);
+    /* Lo que ocupa la barra de abajo, con su margen: por encima van los avisos, la palanca y los paneles del móvil */
+    --hsi-barra: calc(94px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-height: 520px) {
+    :root {
+        --hsi-barra: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+html,
+body,
+.font-main,
+.font-content,
+.font-title,
+.font-condensed,
+.btn,
+input,
+textarea,
+select,
+button,
+h1,
+h2,
+h3 {
+    font-family: var(--hsi-letra);
+}
+.font-condensed {
+    font-family: var(--hsi-letra) !important;
+}
+#main-layout button {
+    -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+    outline: 2.5px solid var(--hsi-naranja) !important;
+    outline-offset: 2px;
+}
+::selection {
+    background: var(--hs-amarillo);
+    color: var(--hs-tinta);
+}
+
+/* (WorkAdventure escribe los títulos en mayúsculas) */
+h1,
+h2,
+h3 {
+    text-transform: none;
+}
+
+/* ---------- los avisos: encima de la barra ---------- */
+.hs-avisos {
+    position: absolute;
+    z-index: 303;
+    left: 14px;
+    right: 14px;
+    bottom: calc(var(--hsi-barra) + 12px);
+    pointer-events: none;
+}
+@container main-layout (max-width: 860px) {
+    /* A la izquierda queda la palanca: el botón de lo que se puede hacer, a la derecha, a mano del pulgar */
+    #main-layout .hs-avisos .popupwrapper {
+        max-width: 100%;
+    }
+    #main-layout .hs-avisos .hs-aviso {
+        margin-left: 46px;
+    }
+    /* (las ventanitas de WorkAdventure, como «Decir», a lo ancho) */
+    #main-layout .hs-avisos .popupwrapper:has(.popup-container) {
+        width: 100%;
+    }
+    .popup-container > div {
+        padding: 12px 14px;
+    }
+    .popup-container > div > *,
+    [data-testid="say-popup"] {
+        width: 100%;
+        min-width: 0;
+    }
+    [data-testid="say-popup"] > :last-child,
+    [data-testid="say-popup"] > :last-child > :first-child {
+        flex: 1;
+        min-width: 0;
+    }
+    [data-testid="say-popup"] input {
+        width: 100%;
+        min-width: 0;
+    }
+    #main-layout .hs-avisos .popups {
+        align-items: flex-end;
+    }
+}
+@container main-layout (max-height: 520px) {
+    .hs-avisos {
+        bottom: calc(var(--hsi-barra) + 4px);
+    }
+}
+.popup-container {
+    border-radius: 20px !important;
+    background: var(--hsi-tinta) !important;
+    box-shadow: var(--hsi-sombra);
+}
+/* (WorkAdventure amplía el texto a ×1,2 en pantallas pequeñas y se salía por los lados: ya es del tamaño que toca) */
+#main-layout .responsive-message {
+    scale: none;
+}
+.popup-container .buttons-wrapper {
+    background: transparent !important;
+}
+
+/* Los mandos del mapa cuando se explora o se edita, por encima de la barra */
+[data-testid="actions-explorer"] {
+    bottom: calc(var(--hsi-barra) + 8px) !important;
+}
+
+/* La franja de WA.ui.banner (el cumpleaños, quién pincha): una pieza más, encima de la barra */
+.warningMain {
+    bottom: calc(var(--hsi-barra) + 12px) !important;
+    z-index: 304;
+}
+.warningMain > div {
+    border-radius: 18px;
+    box-shadow: var(--hsi-sombra);
+}
+.warningMain .text-lg {
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 500;
+}
+
+/* Los avisos de arriba (micro sin sonido, sin conexión…): debajo de las piezas de arriba y sin salirse en un móvil */
+.hs-tostadas {
+    right: 12px;
+    max-width: min(420px, calc(100% - 24px));
+}
+.hs-tostadas .responsive-message {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+}
+.hs-tostadas > * {
+    max-width: 100%;
+    white-space: normal;
+}
+.hs-tostadas .toast-container > :last-child {
+    flex: 1;
+    min-width: 0;
+    border-radius: 18px;
+    background-color: var(--hsi-tinta);
+}
+/* (con una página abierta encima, en un móvil, casi no queda mapa: ahí no caben) */
+@container main-layout (max-height: 240px) or (max-width: 230px) {
+    .hs-tostadas,
+    .hs-avisos {
+        display: none;
+    }
+}
+.warning-toast {
+    top: 76px;
+    height: auto;
+    max-height: none;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background-color: var(--hsi-tinta);
+}
+
+/* El panel de elegir micro y cámara, por encima de la barra */
+.hs-medios {
+    position: absolute !important;
+    left: 50%;
+    bottom: calc(var(--hsi-barra) + 6px);
+    width: 0;
+    height: 0;
+}
+.hs-medios > [data-testid="media-settings-panel"] {
+    top: auto !important;
+    bottom: 0 !important;
+    width: 290px;
+}
+
+/* ---------- las piezas compartidas de los paneles ---------- */
+.hs-boton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 50px;
+    padding: 0 16px;
+    border-radius: 15px;
+    background: #fff;
+    font-size: 16px;
+    font-weight: 500;
+}
+.hs-boton:hover {
+    background: #ece7d6;
+}
+.hs-icono {
+    display: block;
+    flex: none;
+}
+/* Lo de WorkAdventure dentro de «Más» (seguir, grabar, editor de mapas…): en tinta sobre blanco. Vacío, ni se ve */
+.hs-de-wa {
+    background: #fff;
+    border-radius: 18px;
+    padding: 6px;
+}
+.hs-de-wa button,
+.hs-de-wa .group {
+    min-height: 44px;
+}
+.hs-de-wa:not(:has(button, [data-testid], .group)) {
+    display: none;
+}
+.hs-de-wa,
+.hs-de-wa * {
+    color: var(--hsi-tinta) !important;
+}
+.hs-de-wa svg [class*="stroke-white"],
+.hs-de-wa svg[class*="stroke-white"] {
+    stroke: currentColor !important;
+}
+.hs-de-wa svg [class*="fill-white"],
+.hs-de-wa svg[class*="fill-white"] {
+    fill: currentColor !important;
+}
+/* Con un panel abierto, los avisos esperan */
+#main-layout:has(.con-panel) .hs-avisos {
+    display: none;
+}
+.pwa-install-screen {
+    font-family: var(--hsi-letra) !important;
+}
+/* ---------- las pantallas de WorkAdventure ---------- */
+[class*="backdrop-blur"][class*="bg-contrast"] {
+    background-color: hsl(var(--contrast));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.btn {
+    border-radius: 13px;
+    font-weight: 600;
+}
+.message-bubble {
+    font-size: 16px;
+    line-height: 1.4;
+}
+.message-input,
+.message-input::placeholder {
+    font-size: 16px;
+}
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(140, 130, 120, 0.6) transparent;
+}

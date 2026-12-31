@@ -9,7 +9,12 @@ están en otro repositorio: `nerva2026/hotspot-hq-mapa` (con su propio `CLAUDE.m
 - Idioma: castellano, en la interfaz y en el código (nombres, comentarios, commits).
 - Para quien la usa, la oficina se llama **HOT SPOT S.L.**; «HOT-SPOT HQ» o «hq» es solo el nombre interno.
 - Los textos visibles se deciden con el equipo: no inventar cifras, nombres ni contenido.
-- Estilo: pixel art retro (tipo Habbo). Paleta: tinta `#1c1715`, crema `#f3e6d8`, naranja `#e0562a`,
+- **Dos estilos (v0.5.0, decidido por Diego el 31/12/2026):** el mundo es pixel art retro; la interfaz va limpia, como
+  Administración: letra Outfit, piezas en marfil `#f7f4e8`, tinta `#1a1a1a`, granate `#6d0808` y naranja `#ff5900` solo para lo
+  que se puede hacer o está pasando. Nada de cristal ni transparencias (lo probó y no le gustó). Vive en
+  `Components/Hotspot/Interfaz/` y `hotspot-interfaz.css` (parche 16). Un botón pulsado con el ratón suelta el foco
+  (`soltarElFoco()`): si no, el ESPACIO de un objeto lo volvería a pulsar.
+- Lo retro (el mundo y las pantallas del tablón): pixel art (tipo Habbo). Paleta: tinta `#1c1715`, crema `#f3e6d8`, naranja `#e0562a`,
   acento `#c4461f`, amarillo `#ffd84a`. Letras Silkscreen (títulos) y Pixelify Sans (texto), sin ligaduras
   (Pixelify dibuja «fi» como una A). Las cifras (importes, fechas, horas, contadores), siempre a un tamaño de la
   rejilla de su letra: Silkscreen a 16 px (8, 24…); Pixelify Sans a 11, 16 o 21–22 px (ver `tareas/README.md`).
@@ -26,7 +31,7 @@ están en otro repositorio: `nerva2026/hotspot-hq-mapa` (con su propio `CLAUDE.m
 
 | Ruta | Qué es |
 | --- | --- |
-| `parches/01…15-*.patch` | Cambios sobre WorkAdventure, en orden (tabla en `README.md`). |
+| `parches/01…16-*.patch` | Cambios sobre WorkAdventure, en orden (tabla en `README.md`). |
 | `archivos/` | Archivos propios que se copian encima (estilo retro, letras, marca, muñecos `hs-…`). |
 | `herramientas/retoques.py` | Dibuja los retoques de las letras (`hs-retoques-*.woff`: cifras claras y unas pocas letras de Pixelify Sans que se confundían) y los deja en `archivos/…/fonts/hotspot/` y en `tareas/publico/fuentes/`. Cada retoque lleva el mismo trato de «hinting» que la letra a la que acompaña (tablas `prep` y `gasp` de «sin ajuste»; los de Silkscreen, además, el bit de «tamaño en píxeles enteros»): sin ellas, Chromium en Linux les pasa su ajuste automático y las letras retocadas avanzan distinto que las de al lado (huecos desiguales). Los archivos llevan una fecha fija: volver a generarlos sin cambiar un dibujo no cambia ni un byte. |
 | `.github/workflows/hotspot-imagen.yml` | Construye la imagen `ghcr.io/nerva2026/hotspot-hq-play` (~7 min). |
