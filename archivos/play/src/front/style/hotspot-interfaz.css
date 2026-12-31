@@ -170,7 +170,7 @@ h3 {
     background-color: var(--hsi-tinta);
 }
 /* (con una página abierta encima, en un móvil, casi no queda mapa: ahí no caben) */
-@container main-layout (max-height: 240px) or (max-width: 300px) {
+@container main-layout (max-height: 240px) or (max-width: 230px) {
     .hs-tostadas,
     .hs-avisos {
         display: none;

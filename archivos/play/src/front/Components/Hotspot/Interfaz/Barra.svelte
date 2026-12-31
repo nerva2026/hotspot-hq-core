@@ -823,7 +823,7 @@
         }
     }
     /* Una tira de mapa (el chat o una página abiertos, en un móvil): solo lo que no puede faltar, de arriba abajo */
-    @container main-layout (max-width: 300px) {
+    @container main-layout (max-width: 230px) {
         .barra {
             left: 0;
             right: 0;
