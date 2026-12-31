@@ -86,6 +86,16 @@
         background: rgba(26, 26, 26, 0.14);
         font: 600 13px var(--hsi-letra);
     }
+    /* Con una página abierta queda poco mapa: sin la tecla, el botón cabe en una línea y no pisa la mano. */
+    @container main-layout (max-width: 340px) {
+        kbd {
+            display: none;
+        }
+        .hs-accion {
+            gap: 8px;
+            font-size: 15px;
+        }
+    }
     @keyframes hs-aviso-entra {
         from {
             opacity: 0;
