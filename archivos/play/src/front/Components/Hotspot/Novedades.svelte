@@ -1,11 +1,10 @@
 <script lang="ts">
     /*
-     * HOT SPOT S.L. · número de versión (abajo a la izquierda, se puede pulsar) y aviso de novedades.
+     * HOT SPOT S.L. · el aviso de novedades y el histórico de versiones.
      *
      * - El aviso sale solo una vez por versión (se apunta en localStorage), cuando ya se ha entrado en el mapa:
      *   no encima de las pantallas de nombre, muñeco, compañero o cámara, ni del tutorial de WorkAdventure.
-     * - Se cierra con el botón, con Esc o pulsando fuera. Se vuelve a abrir pulsando la etiqueta de la versión
-     *   (que se esconde mientras el chat está abierto, para no tapar su campo de escribir).
+     * - Se cierra con el botón, con Esc o pulsando fuera. Se vuelve a abrir desde «Más» → «Novedades».
      * - Qué versión es y qué novedades salen: novedades.ts (no hay que tocar este archivo).
      * - Debajo de las novedades va el histórico: las versiones anteriores, cada una plegada (se abre pulsándola) con lo
      *   que traía. También sale de novedades.ts.
@@ -24,8 +23,18 @@
     import { pwaInstallSceneVisibleStore } from "../../Stores/PwaInstallStore";
     import { onboardingStore } from "../../Stores/OnboardingStore";
     import { inputFormFocusStore } from "../../Stores/UserInputStore";
-    import { chatVisibilityStore } from "../../Stores/ChatStore";
-    import { HISTORICO, NOVEDADES, TITULO, TITULO_DEL_HISTORICO, VERSION, VERSION_DEL_AVISO, type Novedad } from "./novedades";
+    import { duplicateUserConnectedStore } from "../../Stores/DuplicateUserConnectedStore";
+    import Icono from "./Interfaz/Icono.svelte";
+    import {
+        DESTACADAS,
+        HISTORICO,
+        NOVEDADES,
+        peticionDeNovedades,
+        TITULO,
+        TITULO_DEL_HISTORICO,
+        VERSION_DEL_AVISO,
+        type Novedad,
+    } from "./novedades";
 
     /** En localStorage: la última versión cuyo aviso ya salió. */
     const CLAVE_VISTA = "hotspot-novedades-vistas";
@@ -54,7 +63,11 @@
             const tope = setTimeout(() => control.abort(), ESPERA_MUSICA_MS);
             let conectada = false;
             try {
-                const respuesta = await fetch(URL_MUSICA, { credentials: "same-origin", cache: "no-store", signal: control.signal });
+                const respuesta = await fetch(URL_MUSICA, {
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    signal: control.signal,
+                });
                 if (respuesta.ok) conectada = (await respuesta.json())?.configurado === true;
             } catch {
                 // sin respuesta, sin sesión o respuesta rara: la línea de la música no sale
@@ -69,7 +82,8 @@
     }
 
     /** ¿Sale esta línea? Las que piden música solo salen si está conectada. */
-    const sale = (novedad: Novedad): boolean => typeof novedad === "string" || novedad.requiere !== "musica" || musicaConectada;
+    const sale = (novedad: Novedad): boolean =>
+        typeof novedad === "string" || novedad.requiere !== "musica" || musicaConectada;
     const textoDe = (novedad: Novedad): string => (typeof novedad === "string" ? novedad : novedad.texto);
     const novedades = $derived(NOVEDADES.filter(sale).map(textoDe));
     /** El histórico, con las mismas reglas: de cada versión anterior, las líneas que salen. */
@@ -77,6 +91,7 @@
         HISTORICO.map((anterior) => ({
             version: anterior.version,
             fecha: anterior.fecha,
+            destacado: anterior.destacado,
             lineas: anterior.novedades.filter(sale).map(textoDe),
         })),
     );
@@ -108,6 +123,7 @@
             !$selectCompanionSceneVisibleStore &&
             !$enableCameraSceneVisibilityStore &&
             !$pwaInstallSceneVisibleStore &&
+            !$duplicateUserConnectedStore &&
             $onboardingStore === null,
     );
 
@@ -131,11 +147,17 @@
         botonCerrar?.focus();
     }
 
-    /** Al pulsar la etiqueta de la versión: sale ya, y la línea de la música aparece si el servidor contesta a tiempo. */
+    /** Desde «Más» → «Novedades»: sale ya, y la línea de la música aparece si el servidor contesta a tiempo. */
     function abrirAMano(): void {
         void preguntarPorLaMusica();
         void abrir();
     }
+
+    // «Más» lo pide sumando uno (abrirNovedades(), en novedades.ts)
+    //eslint-disable-next-line svelte/no-ignored-unsubscribe
+    const dejarDeMirar = peticionDeNovedades.subscribe((n) => {
+        if (n > 0) abrirAMano();
+    });
 
     function cerrar(): void {
         if (!abierto) return;
@@ -165,311 +187,252 @@
             }
             const ahora = document.activeElement instanceof HTMLElement ? paradas.indexOf(document.activeElement) : -1;
             const paso = evento.shiftKey ? -1 : 1;
-            const siguiente = ahora === -1 ? (evento.shiftKey ? paradas.length - 1 : 0) : (ahora + paso + paradas.length) % paradas.length;
+            const siguiente =
+                ahora === -1
+                    ? evento.shiftKey
+                        ? paradas.length - 1
+                        : 0
+                    : (ahora + paso + paradas.length) % paradas.length;
             paradas[siguiente]?.focus();
         }
     }
 
     onDestroy(() => {
+        dejarDeMirar();
         if (abierto) inputFormFocusStore.set(false);
     });
 </script>
 
 <svelte:window onkeydowncapture={alPulsarTecla} />
 
-<!-- Con el chat abierto la etiqueta caería encima del campo de escribir: se quita mientras tanto. -->
-{#if !$chatVisibilityStore}
-    <button
-        id="hotspot-version"
-        class="hs-version"
-        type="button"
-        title="Novedades de esta versión"
-        aria-haspopup="dialog"
-        onclick={abrirAMano}
-    >
-        {VERSION}
-    </button>
-{/if}
-
 {#if abierto}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="hs-velo" onclick={alPulsarFondo}>
-        <div class="hs-ventana" role="dialog" aria-modal="true" aria-labelledby="hs-novedades-titulo" bind:this={ventana}>
-            <div class="hs-barra"><span>Novedades</span><span>{VERSION_DEL_AVISO}</span></div>
-            <div class="hs-cuerpo">
-                <h2 id="hs-novedades-titulo" class="hs-titulo">{TITULO}</h2>
-                <ul class="hs-lista">
-                    {#each novedades as novedad}
-                        <li>{novedad}</li>
+    <div class="velo" onclick={alPulsarFondo}>
+        <div class="ventana" role="dialog" aria-modal="true" aria-labelledby="hs-novedades-titulo" bind:this={ventana}>
+            <div class="cuerpo">
+                <h2 id="hs-novedades-titulo">{TITULO}</h2>
+                <div class="destacadas">
+                    {#each DESTACADAS as d (d.titulo)}
+                        <div class="destacada">
+                            <span><Icono nombre={d.icono} lado={26} /></span>
+                            <p><b>{d.titulo}</b>{d.texto}</p>
+                        </div>
                     {/each}
+                </div>
+                <ul>
+                    {#each novedades as novedad}<li>{novedad}</li>{/each}
                 </ul>
                 {#if historico.length > 0}
-                    <h3 class="hs-subtitulo">{TITULO_DEL_HISTORICO}</h3>
-                    {#each historico as anterior (anterior.version)}
-                        <details class="hs-anterior" data-testid="hotspot-version-anterior">
-                            <summary class="hs-anterior-resumen">
-                                <span class="hs-anterior-numero">{anterior.version}</span>
-                                <span class="hs-anterior-fecha">{anterior.fecha}</span>
-                            </summary>
-                            <ul class="hs-lista hs-lista-anterior">
-                                {#each anterior.lineas as linea}
-                                    <li>{linea}</li>
-                                {/each}
-                            </ul>
-                        </details>
-                    {/each}
+                    <h3>{TITULO_DEL_HISTORICO}</h3>
+                    <div class="versiones">
+                        {#each historico as anterior (anterior.version)}
+                            <details data-testid="hotspot-version-anterior">
+                                <summary
+                                    ><b>{anterior.version}</b><span>{anterior.destacado}</span><small
+                                        >{anterior.fecha}</small
+                                    ><Icono nombre="abajo" lado={18} grosor={2.2} /></summary
+                                >
+                                <ul>
+                                    {#each anterior.lineas as linea}<li>{linea}</li>{/each}
+                                </ul>
+                            </details>
+                        {/each}
+                    </div>
                 {/if}
             </div>
-            <div class="hs-pie">
-                <p>Para volver a verlo, pulsa el número de versión de abajo a la izquierda.</p>
-                <button
-                    bind:this={botonCerrar}
-                    class="hs-cerrar"
-                    type="button"
-                    data-testid="hotspot-novedades-cerrar"
-                    onclick={cerrar}>Cerrar</button
-                >
-            </div>
+            <button
+                bind:this={botonCerrar}
+                class="cerrar"
+                type="button"
+                data-testid="hotspot-novedades-cerrar"
+                onclick={cerrar}>Entrar en la oficina</button
+            >
         </div>
     </div>
 {/if}
 
 <style>
-    /* Paleta de la casa: tinta #1c1715, crema #f3e6d8, naranja #e0562a, acento #c4461f, amarillo #ffd84a.
-       Letras: Silkscreen (títulos) y Pixelify Sans (texto), cargadas por hotspot-retro.css. Todas a un tamaño de su
-       rejilla (Silkscreen: 16 y 24 px; Pixelify Sans: 11 y 16 px): fuera de ella los trazos salen de grosores
-       distintos, y aquí hay cifras (el número de versión) en la barra, en el título y en la etiqueta. */
-
-    /* ---------- etiqueta de la versión: discreta, abajo a la izquierda ---------- */
-    .hs-version {
-        position: fixed;
-        left: 0;
-        bottom: 0;
-        z-index: 9999;
-        margin: 0;
-        padding: 6px 8px 4px 4px;
-        border: 0;
-        background: none;
-        cursor: pointer;
-        font-family: "Pixelify Sans", ui-monospace, monospace;
-        font-size: 11px;
-        line-height: 1;
-        letter-spacing: 0.03em;
-        color: rgba(243, 230, 216, 0.45);
-        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
-        user-select: none;
-    }
-    .hs-version:hover,
-    .hs-version:focus-visible {
-        color: #ffd84a;
-    }
-
-    /* ---------- aviso ---------- */
-    .hs-velo {
+    .velo {
         position: fixed;
         inset: 0;
         z-index: 10000;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-        background: rgba(11, 7, 6, 0.78);
+        display: grid;
+        place-items: center;
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px));
+        background: rgba(26, 20, 40, 0.5);
+        pointer-events: auto;
     }
-    .hs-ventana {
+    .ventana {
+        width: 100%;
+        max-width: 520px;
+        max-height: min(100%, 760px);
         display: flex;
         flex-direction: column;
-        width: min(100%, 472px);
-        max-height: 100%;
-        background: #1c1715;
-        color: #f3e6d8;
-        font-family: "Pixelify Sans", ui-monospace, monospace;
-        box-shadow:
-            inset 2px 2px 0 hsl(var(--contrast-500, 17 14% 32%)),
-            inset -2px -2px 0 #0b0706,
-            0 0 0 3px #0b0706,
-            8px 8px 0 rgba(0, 0, 0, 0.5);
-        animation: hs-aparecer 0.24s steps(4, end);
+        border-radius: 28px;
+        overflow: hidden;
+        background: var(--hsi-marfil);
+        color: var(--hsi-tinta);
+        box-shadow: var(--hsi-sombra);
+        animation: hs-aparece 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
-    .hs-barra {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 5px 14px 4px;
-        background: #e0562a;
-        color: #1c1715;
-        border-bottom: 3px solid #0b0706;
-        font-family: "Silkscreen", "Pixelify Sans", monospace;
-        font-size: 16px;
-        line-height: 20px;
-        font-weight: 700;
-        letter-spacing: 0;
-        text-transform: uppercase;
-    }
-    .hs-cuerpo {
-        padding: 16px 20px 6px;
+    .cuerpo {
+        flex: 1;
         overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 28px 26px 10px;
+        display: grid;
+        gap: 18px;
+        align-content: start;
     }
-    .hs-titulo {
-        margin: 0 0 14px;
-        font-family: "Silkscreen", "Pixelify Sans", monospace;
-        font-size: 24px;
-        font-weight: 700;
-        line-height: 28px;
-        letter-spacing: 0;
-        color: #ffd84a;
-        text-shadow: 2px 2px 0 #c4461f;
+    h2 {
+        margin: 0;
+        font-size: 30px;
+        font-weight: 600;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
     }
-    .hs-lista {
+    h3 {
+        margin: 8px 0 -8px;
+        font-size: 18px;
+        font-weight: 600;
+    }
+    .destacadas {
+        display: grid;
+        gap: 14px;
+    }
+    .destacada {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+    .destacada > span {
+        width: 48px;
+        height: 48px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 15px;
+        background: var(--hsi-granate);
+        color: #fff;
+    }
+    .destacada p {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.38;
+        text-wrap: pretty;
+    }
+    .destacada b {
+        display: block;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+    ul {
         margin: 0;
         padding: 0;
         list-style: none;
-    }
-    .hs-lista li {
-        position: relative;
-        margin: 0 0 9px;
-        padding-left: 22px;
+        display: grid;
+        gap: 8px;
         font-size: 16px;
-        line-height: 21px;
+        line-height: 1.38;
     }
-    /* viñeta: cuadradito amarillo con sombra del acento */
-    .hs-lista li::before {
+    li {
+        position: relative;
+        padding-left: 18px;
+        text-wrap: pretty;
+    }
+    li::before {
         content: "";
         position: absolute;
         left: 2px;
-        top: 6px;
-        width: 8px;
-        height: 8px;
-        background: #ffd84a;
-        box-shadow: 2px 2px 0 #c4461f;
+        top: 0.52em;
+        width: 6px;
+        height: 6px;
+        border-radius: 2px;
+        background: var(--hsi-naranja);
     }
-    /* ---------- histórico de versiones: cada una plegada, debajo de las novedades ---------- */
-    .hs-subtitulo {
-        margin: 18px 0 8px;
-        padding-top: 12px;
-        border-top: 2px solid rgba(243, 230, 216, 0.18);
-        font-family: "Silkscreen", "Pixelify Sans", monospace;
-        font-size: 16px;
-        font-weight: 400;
-        line-height: 20px;
-        letter-spacing: 0;
-        text-transform: uppercase;
-        color: rgba(243, 230, 216, 0.7);
+    .versiones {
+        background: #fff;
+        border-radius: 18px;
+        overflow: hidden;
     }
-    .hs-anterior {
-        margin: 0 0 6px;
-        background: rgba(243, 230, 216, 0.06);
-        box-shadow:
-            inset 2px 2px 0 rgba(255, 255, 255, 0.06),
-            inset -2px -2px 0 #0b0706;
+    details + details {
+        border-top: 1px solid rgba(26, 26, 26, 0.09);
     }
-    .hs-anterior-resumen {
+    summary {
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 6px 10px 5px;
+        min-height: 52px;
+        padding: 0 14px;
         cursor: pointer;
         list-style: none;
-        user-select: none;
+        font-size: 16px;
     }
-    .hs-anterior-resumen::-webkit-details-marker {
+    summary::-webkit-details-marker {
         display: none;
     }
-    /* la flecha: un triángulo de píxeles que gira al abrir */
-    .hs-anterior-resumen::before {
-        content: "";
+    summary b {
+        font-weight: 600;
+    }
+    summary span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--hsi-gris);
+        font-size: 15px;
+    }
+    summary small {
+        font-size: 14px;
+        color: var(--hsi-gris);
+        white-space: nowrap;
+    }
+    details[open] summary :global(svg) {
+        transform: rotate(180deg);
+    }
+    details ul {
+        padding: 2px 16px 16px;
+        font-size: 15px;
+    }
+    .cerrar {
         flex: none;
-        width: 0;
-        height: 0;
-        border-style: solid;
-        border-width: 5px 0 5px 7px;
-        border-color: transparent transparent transparent #ffd84a;
-    }
-    /* (`open` lo pone el navegador al desplegar, no la plantilla: por eso va con :global) */
-    :global(details[open]) > .hs-anterior-resumen::before {
-        border-width: 7px 5px 0 5px;
-        border-color: #ffd84a transparent transparent transparent;
-    }
-    .hs-anterior-resumen:hover,
-    .hs-anterior-resumen:focus-visible {
-        background: rgba(255, 216, 74, 0.12);
-        outline: none;
-    }
-    .hs-anterior-resumen:focus-visible {
-        box-shadow: inset 0 0 0 2px #ffd84a;
-    }
-    .hs-anterior-numero {
-        font-family: "Silkscreen", "Pixelify Sans", monospace;
-        font-size: 16px;
-        font-weight: 700;
-        line-height: 20px;
-        color: #ffd84a;
-    }
-    .hs-anterior-fecha {
-        margin-left: auto;
-        font-size: 11px;
-        line-height: 14px;
-        color: rgba(243, 230, 216, 0.6);
-    }
-    .hs-lista-anterior {
-        padding: 6px 10px 2px;
-        color: rgba(243, 230, 216, 0.85);
-    }
-    .hs-lista-anterior li::before {
-        background: rgba(243, 230, 216, 0.55);
-        box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
-    }
-    .hs-pie {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px 16px;
-        padding: 10px 20px 16px;
-    }
-    .hs-pie p {
-        margin: 0;
-        flex: 1 1 180px;
-        font-size: 11px;
-        line-height: 14px;
-        color: rgba(243, 230, 216, 0.6);
-    }
-    .hs-cerrar {
-        margin: 0;
-        padding: 7px 16px 6px;
-        border: 2px solid #0b0706;
-        background: #e0562a;
-        color: #1c1715;
+        margin: 14px 22px 22px;
+        min-height: 54px;
+        border: 0;
+        border-radius: 17px;
+        background: var(--hsi-granate);
+        color: #fff;
+        font-size: 17px;
+        font-weight: 600;
         cursor: pointer;
-        font-family: "Silkscreen", "Pixelify Sans", monospace;
-        font-size: 16px;
-        line-height: 20px;
-        font-weight: 700;
-        letter-spacing: 0;
-        text-transform: uppercase;
-        box-shadow:
-            inset 2px 2px 0 rgba(255, 255, 255, 0.28),
-            inset -2px -2px 0 #c4461f,
-            3px 3px 0 rgba(0, 0, 0, 0.5);
     }
-    .hs-cerrar:hover {
-        background: #ffd84a;
+    .cerrar:hover {
+        background: #850d0d;
     }
-    .hs-cerrar:active {
-        transform: translate(2px, 2px);
-        box-shadow:
-            inset 2px 2px 0 rgba(255, 255, 255, 0.28),
-            inset -2px -2px 0 #c4461f,
-            1px 1px 0 rgba(0, 0, 0, 0.5);
-    }
-
-    @keyframes hs-aparecer {
+    @keyframes hs-aparece {
         from {
             opacity: 0;
-            transform: translateY(12px);
+            transform: translateY(18px) scale(0.98);
+        }
+    }
+    @media (max-width: 420px) {
+        .cuerpo {
+            padding: 24px 20px 6px;
+        }
+        summary span {
+            display: none;
+        }
+        summary b {
+            flex: 1;
+        }
+        h2 {
+            font-size: 27px;
         }
     }
     @media (prefers-reduced-motion: reduce) {
-        .hs-ventana {
+        .ventana {
             animation: none;
         }
     }

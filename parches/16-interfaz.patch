@@ -1,0 +1,578 @@
+diff --git a/play/src/front/Components/EmbedScreens/CoWebsiteTab.svelte b/play/src/front/Components/EmbedScreens/CoWebsiteTab.svelte
+index c961845..398c8eb 100644
+--- a/play/src/front/Components/EmbedScreens/CoWebsiteTab.svelte
++++ b/play/src/front/Components/EmbedScreens/CoWebsiteTab.svelte
+@@ -8,6 +8,9 @@
+     import { popupStore } from "../../Stores/PopupStore";
+     import { analyticsClient } from "../../Administration/AnalyticsClient";
+ 
++    import { paginaDeLaCasa } from "../Hotspot/Interfaz/interfaz";
++    import Icono from "../Hotspot/Interfaz/Icono.svelte";
++
+     interface Props {
+         coWebsite: CoWebsite;
+         isLoading?: boolean;
+@@ -19,6 +22,9 @@
+ 
+     let { coWebsite, isLoading = false, active = false, onclick, onclose, oncopy }: Props = $props();
+ 
++    // HOT SPOT S.L. (parche 16): las páginas de la casa, con su nombre y su icono
++    const casa = $derived(paginaDeLaCasa(coWebsite.getUrl()));
++
+     function closeTab() {
+         onclose?.();
+         analyticsClient.closeCowebsite();
+@@ -55,7 +61,9 @@
+         : 'text-white cursor-pointer bg-white/10 hover:bg-white/20 tab'}"
+     onclick={select}
+ >
+-    {#if !isLoading}
++    {#if casa}
++        <Icono nombre={casa.icono} lado={22} />
++    {:else if !isLoading}
+         <img draggable="false" src={coWebsite.getIcon()} alt="" class="h-6 w-6 bg-black rounded-lg align-middle" />
+     {:else}
+         <div class="h-6 w-6 animate-pulse rounded-sm {active ? 'bg-contrast/10' : 'bg-white/20'}">
+@@ -73,9 +81,11 @@
+                 class="bold leading-3 text-ellipsis pb-1 pt-1 max-w-[150px] whitespace-nowrap overflow-hidden {active
+                     ? 'fill-white'
+                     : ''}"
+-                title={coWebsite.getTitle()}
++                title={casa?.nombre ?? coWebsite.getTitle()}
+             >
+-                {#if !isLoading}
++                {#if casa}
++                    {casa.nombre}
++                {:else if !isLoading}
+                     {coWebsite.getTitle()}
+                 {:else}
+                     <div
+@@ -83,7 +93,7 @@
+                     ></div>
+                 {/if}
+             </div>
+-            {#if !coWebsite.getHideUrl()}
++            {#if !casa && !coWebsite.getHideUrl()}
+                 <div class="text-xxs opacity-50 text-ellipsis max-w-[150px] whitespace-nowrap overflow-hidden">
+                     {#if !isLoading}
+                         {coWebsite.getUrl()}
+@@ -99,7 +109,7 @@
+         </div>
+ 
+         <div class="flex gap-0.5">
+-            {#if !coWebsite.getHideUrl()}
++            {#if !casa && !coWebsite.getHideUrl()}
+                 <button
+                     class="group {active
+                         ? 'hover:bg-contrast/10'
+diff --git a/play/src/front/Components/GameOverlay.svelte b/play/src/front/Components/GameOverlay.svelte
+index aa16318..e8e73d4 100644
+--- a/play/src/front/Components/GameOverlay.svelte
++++ b/play/src/front/Components/GameOverlay.svelte
+@@ -39,7 +39,6 @@
+     import MainModal from "./Modal/MainModal.svelte";
+     import DroppingFileScene from "./DroppingFile/DroppingFileScene.svelte";
+     import WokaScene from "./Woka/WokaScene.svelte";
+-    import Onboarding from "./Onboarding/Onboarding.svelte";
+     import PwaInstallScreen from "./PwaInstall/PwaInstallScreen.svelte";
+     import Novedades from "./Hotspot/Novedades.svelte";
+ 
+@@ -110,8 +109,7 @@
+             <GlobalCommunicationModal />
+         {/if}
+ 
+-        <Onboarding />
+-
++        <!-- HOT SPOT S.L. (parche 16): sin el tutorial de WorkAdventure, que señala botones que aquí no están -->
+         <MainLayout />
+     {/key}
+     <MainModal />
+diff --git a/play/src/front/Components/MainLayout.svelte b/play/src/front/Components/MainLayout.svelte
+index b9fd7ca..ed596e1 100644
+--- a/play/src/front/Components/MainLayout.svelte
++++ b/play/src/front/Components/MainLayout.svelte
+@@ -45,7 +45,7 @@
+     import type { WorkAdventureComponent } from "../../types/component";
+     import { LL } from "../../i18n/i18n-svelte";
+     import { mapEditorSideBarWidthStore } from "./MapEditor/MapEditorSideBarWidthStore";
+-    import ActionBar from "./ActionBar/ActionBar.svelte";
++    import Barra from "./Hotspot/Interfaz/Barra.svelte";
+     import ActionBarButton from "./ActionBar/ActionBarButton.svelte";
+ 
+     import HelpWebRtcSettingsPopup from "./HelpSettings/HelpWebRtcSettingsPopup.svelte";
+@@ -327,13 +327,13 @@
+ 
+     <AudioPlayer />
+ 
+-    <div class="flex min-h-full flex-col-reverse mobile:flex-col">
++    <div class="flex min-h-full flex-col-reverse">
+         <section id="main-layout-main" class="pb-0 flex-1 pointer-events-none h-full w-full relative">
+-            <div class="fixed z-[1000] bottom-0 start-0 right-0 m-auto w-max mobile:w-[98vw] md:max-w-[80%]">
+-                <div class="popups flex items-end relative w-full justify-center mobile:mb-24 mb-4 h-[calc(100%-96px)]">
+-                    {#each $popupStore.slice().reverse() as popup, index (popup.uuid)}
++            <div class="hs-avisos">
++                <div class="popups">
++                    {#each $popupStore as popup, index (popup.uuid)}
+                         {@const PopupComponent = popup.component}
+-                        <div class="popupwrapper popupwrapper-{index} w-full flex-1" in:fly={{ y: 150, duration: 550 }}>
++                        <div class="popupwrapper popupwrapper-{index}">
+                             <PopupComponent {...popup.props} onclose={() => popupStore.removePopup(popup.uuid)} />
+                         </div>
+                     {/each}
+@@ -392,7 +392,7 @@
+             {/if}
+ 
+             {#if $toastStore.size > 0}
+-                <div class="absolute top-0 right-2 z-[999] flex flex-col gap-2 items-end">
++                <div class="hs-tostadas absolute top-0 right-2 z-[999] flex flex-col gap-2 items-end">
+                     {#each [...$toastStore.entries()] as toastEntry (toastEntry[0])}
+                         {@const toast = toastEntry[1]}
+                         {@const ToastComponent = toast.component}
+@@ -461,62 +461,28 @@
+             {/if}
+             <ExternalComponents zone="centeredPopup" />
+ 
+-            <ExplorerMenu mapEditorRightOffset={mapEditorPanelVisible ? $mapEditorSideBarWidthStore : 0} />
++            {#if $mapEditorModeStore}<ExplorerMenu
++                    mapEditorRightOffset={mapEditorPanelVisible ? $mapEditorSideBarWidthStore : 0}
++                />{/if}
+         </section>
+         <div class="">
+             <!--<ActionBar />-->
+         </div>
+-        <ActionBar />
++        <!-- HOT SPOT S.L. (parche 16): la barra de la casa, en lugar de la ActionBar de WorkAdventure -->
++        <Barra />
+     </div>
+ </div>
+ 
+ <style>
++    /* HOT SPOT S.L. (parche 16): los avisos, uno encima de otro, justo por encima de la barra (hotspot-interfaz.css) */
+     .popups {
+-        z-index: 1000;
+-        .popupwrapper {
+-            &:not(:first-child) {
+-                position: absolute;
+-                width: 100%;
+-                height: 100%;
+-                overflow: hidden;
+-                border-radius: 0.5rem;
+-                transition-property: all;
+-                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+-                transition-duration: 300ms;
+-            }
+-            &:first-child {
+-                position: relative;
+-                z-index: 505;
+-            }
+-            &:nth-child(n + 5) {
+-                /* Hide popups after 4 popups */
+-                display: none;
+-            }
+-            &:nth-child(2) {
+-                top: -16px;
+-                filter: blur(1px);
+-                opacity: 0.9;
+-                transform: scale(0.95);
+-            }
+-            &:nth-child(3) {
+-                top: -32px;
+-                filter: blur(2px);
+-                opacity: 0.8;
+-                transform: scale(0.9);
+-            }
+-            &:nth-child(4) {
+-                top: -48px;
+-                filter: blur(3px);
+-                opacity: 0.7;
+-                transform: scale(0.85);
+-            }
+-            &:nth-child(5) {
+-                top: -64px;
+-                filter: blur(4px);
+-                opacity: 0.6;
+-                transform: scale(0.8);
+-            }
+-        }
++        display: flex;
++        flex-direction: column-reverse;
++        align-items: center;
++        gap: 8px;
++    }
++    .popupwrapper:nth-child(n + 4) {
++        display: none;
+     }
+ 
+     #main-layout {
+diff --git a/play/src/front/Components/PopUp/PopUpTab.svelte b/play/src/front/Components/PopUp/PopUpTab.svelte
+index eeab30b..3e80c82 100644
+--- a/play/src/front/Components/PopUp/PopUpTab.svelte
++++ b/play/src/front/Components/PopUp/PopUpTab.svelte
+@@ -1,9 +1,6 @@
+ <script lang="ts">
+-    import { onMount, onDestroy } from "svelte";
+     import type { UserInputManager } from "../../Phaser/UserInput/UserInputManager";
+-    import Button from "../UI/Button.svelte";
+-    import TextoConTeclas from "../Hotspot/TextoConTeclas.svelte";
+-    import PopUpContainer from "./PopUpContainer.svelte";
++    import Aviso from "../Hotspot/Interfaz/Aviso.svelte";
+ 
+     interface Props {
+         message: string;
+@@ -12,29 +9,7 @@
+     }
+ 
+     let { message, click, userInputManager }: Props = $props();
+-
+-    onMount(() => {
+-        userInputManager.addSpaceEventListener(click);
+-    });
+-
+-    onDestroy(() => {
+-        userInputManager.removeSpaceEventListener(click);
+-    });
+ </script>
+ 
+-<PopUpContainer reduceOnSmallScreen={true}>
+-    <TextoConTeclas texto={message} />
+-    {#snippet buttons()}
+-        <Button variant="secondary" class="w-1/2 max-w-80 responsive-message" onclick={click}>Open Tab</Button>
+-    {/snippet}
+-</PopUpContainer>
+-
+-<style>
+-    @media (max-width: 768px) {
+-        :global(.responsive-message) {
+-            font-size: 24px;
+-            line-height: 32px;
+-            padding-bottom: 14px;
+-        }
+-    }
+-</style>
++<!-- HOT SPOT S.L. (parche 16): un solo botón con lo que se puede hacer -->
++<Aviso texto={message} onpulsar={click} {userInputManager} siempreBoton />
+diff --git a/play/src/front/Components/PopUp/PopUpTriggerActionMessage.svelte b/play/src/front/Components/PopUp/PopUpTriggerActionMessage.svelte
+index 2abe949..d00a72d 100644
+--- a/play/src/front/Components/PopUp/PopUpTriggerActionMessage.svelte
++++ b/play/src/front/Components/PopUp/PopUpTriggerActionMessage.svelte
+@@ -1,8 +1,6 @@
+ <script lang="ts">
+-    import { onMount, onDestroy } from "svelte";
+     import type { UserInputManager } from "../../Phaser/UserInput/UserInputManager";
+-    import TextoConTeclas from "../Hotspot/TextoConTeclas.svelte";
+-    import PopUpContainer from "./PopUpContainer.svelte";
++    import Aviso from "../Hotspot/Interfaz/Aviso.svelte";
+ 
+     interface Props {
+         message: string;
+@@ -11,16 +9,7 @@
+     }
+ 
+     let { message, onclick, userInputManager }: Props = $props();
+-
+-    onMount(() => {
+-        userInputManager.addSpaceEventListener(onclick);
+-    });
+-
+-    onDestroy(() => {
+-        userInputManager.removeSpaceEventListener(onclick);
+-    });
+ </script>
+ 
+-<PopUpContainer reduceOnSmallScreen={true} {onclick}>
+-    <TextoConTeclas texto={message} />
+-</PopUpContainer>
++<!-- HOT SPOT S.L. (parche 16): un botón si se puede hacer algo; si no, un mensaje -->
++<Aviso texto={message} onpulsar={onclick} {userInputManager} />
+diff --git a/play/src/front/Components/PopUp/PopupCowebsite.svelte b/play/src/front/Components/PopUp/PopupCowebsite.svelte
+index e9ef1e8..3e80c82 100644
+--- a/play/src/front/Components/PopUp/PopupCowebsite.svelte
++++ b/play/src/front/Components/PopUp/PopupCowebsite.svelte
+@@ -1,10 +1,6 @@
+ <script lang="ts">
+-    import { onMount, onDestroy } from "svelte";
+     import type { UserInputManager } from "../../Phaser/UserInput/UserInputManager";
+-    import LL from "../../../i18n/i18n-svelte";
+-    import Button from "../UI/Button.svelte";
+-    import TextoConTeclas from "../Hotspot/TextoConTeclas.svelte";
+-    import PopUpContainer from "./PopUpContainer.svelte";
++    import Aviso from "../Hotspot/Interfaz/Aviso.svelte";
+ 
+     interface Props {
+         message: string;
+@@ -13,21 +9,7 @@
+     }
+ 
+     let { message, click, userInputManager }: Props = $props();
+-
+-    onMount(() => {
+-        userInputManager.addSpaceEventListener(click);
+-    });
+-
+-    onDestroy(() => {
+-        userInputManager.removeSpaceEventListener(click);
+-    });
+ </script>
+ 
+-<PopUpContainer reduceOnSmallScreen={true}>
+-    <TextoConTeclas texto={message} />
+-    {#snippet buttons()}
+-        <Button variant="secondary" size="sm" class="w-full max-w-96" onclick={click}
+-            >{$LL.cowebsite.openWebsite()}</Button
+-        >
+-    {/snippet}
+-</PopUpContainer>
++<!-- HOT SPOT S.L. (parche 16): un solo botón con lo que se puede hacer -->
++<Aviso texto={message} onpulsar={click} {userInputManager} siempreBoton />
+diff --git a/play/src/front/Components/PwaInstall/PwaInstallScreen.svelte b/play/src/front/Components/PwaInstall/PwaInstallScreen.svelte
+index 156358e..02d2421 100644
+--- a/play/src/front/Components/PwaInstall/PwaInstallScreen.svelte
++++ b/play/src/front/Components/PwaInstall/PwaInstallScreen.svelte
+@@ -22,6 +22,8 @@
+     let sceneBg = $state(bgMap);
+ 
+     let neverShowAgain = $state(false);
++    // HOT SPOT S.L. (parche 16): «Iniciar con el ordenador» no pinta nada en un móvil
++    const enMovil = window.matchMedia("(pointer: coarse)").matches;
+     let unsubscribePwa: (() => void) | undefined;
+ 
+     onMount(() => {
+@@ -84,7 +86,7 @@
+         class="absolute inset-0 z-[1] backdrop-blur-[2px] h-full w-full"
+         style={getBackgroundColor() != undefined
+             ? `background-color: ${getBackgroundColor()}; opacity: 0.82;`
+-            : "background-color: rgb(15 28 48 / 0.82);"}
++            : "background-color: rgb(26 20 40 / 0.82);"}
+         aria-hidden="true"
+     ></div>
+ 
+@@ -150,20 +152,22 @@
+                             </p>
+                         </div>
+                     </li>
+-                    <li class="flex gap-3">
+-                        <span
+-                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded text-white/50"
+-                            aria-hidden="true"
+-                        >
+-                            <IconHistory class="h-6 w-6" />
+-                        </span>
+-                        <div class="min-w-0">
+-                            <p class="m-0 text-sm font-bold text-white">{$LL.warning.pwaInstall.feature3Title()}</p>
+-                            <p class="m-0 text text-white">
+-                                {$LL.warning.pwaInstall.feature3Description()}
+-                            </p>
+-                        </div>
+-                    </li>
++                    {#if !enMovil}
++                        <li class="flex gap-3">
++                            <span
++                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded text-white/50"
++                                aria-hidden="true"
++                            >
++                                <IconHistory class="h-6 w-6" />
++                            </span>
++                            <div class="min-w-0">
++                                <p class="m-0 text-sm font-bold text-white">{$LL.warning.pwaInstall.feature3Title()}</p>
++                                <p class="m-0 text text-white">
++                                    {$LL.warning.pwaInstall.feature3Description()}
++                                </p>
++                            </div>
++                        </li>
++                    {/if}
+                 </ul>
+ 
+                 {#if $pwaInstallUiStore.isIos}
+@@ -228,7 +232,7 @@
+                         >
+                             <span
+                                 class="relative inline-flex h-5 w-8 shrink-0 rounded-full transition-colors {neverShowAgain
+-                                    ? 'bg-[#4b68ff]'
++                                    ? 'bg-secondary'
+                                     : 'bg-white/25'}"
+                             >
+                                 <span
+diff --git a/play/src/front/Phaser/Components/MobileJoystick.ts b/play/src/front/Phaser/Components/MobileJoystick.ts
+index 9318103..477dcfc 100644
+--- a/play/src/front/Phaser/Components/MobileJoystick.ts
++++ b/play/src/front/Phaser/Components/MobileJoystick.ts
+@@ -3,19 +3,25 @@ import VirtualJoystick from "phaser4-rex-plugins/plugins/virtualjoystick.js";
+ import { waScaleManager } from "../Services/WaScaleManager";
+ import { DEPTH_INGAME_TEXT_INDEX } from "../Game/DepthIndexes";
+ import { DirtyScene } from "../Game/DirtyScene";
++import { touchScreenManager } from "../../Touch/TouchScreenManager";
+ 
+ import Image = Phaser.GameObjects.Image;
+ 
+-//the assets were found here: https://hannemann.itch.io/virtual-joystick-pack-free
+ export const joystickBaseKey = "joystickBase";
+-export const joystickBaseImg = "resources/objects/joystickSplitted.png";
++export const joystickBaseImg = "resources/objects/hotspot/palanca-aro.png";
+ export const joystickThumbKey = "joystickThumb";
+-export const joystickThumbImg = "resources/objects/smallHandleFilledGrey.png";
++export const joystickThumbImg = "resources/objects/hotspot/palanca-bola.png";
+ 
+-const baseSize = 50;
+-const thumbSize = 25;
++const baseSize = 56;
++const thumbSize = 26;
+ const radius = 17.5;
+ 
++// HOT SPOT S.L. (parche 16): en un móvil la palanca descansa a la vista, abajo a la izquierda y por encima de la barra (en
++// píxeles de la página: su centro, desde la izquierda y desde abajo). Salta a donde se toque y vuelve al soltar.
++const REPOSO_X = 76;
++const REPOSO_Y = 176;
++const ALFA_EN_REPOSO = 0.62;
++
+ export class MobileJoystick extends VirtualJoystick {
+     private readonly joystickScene: Phaser.Scene;
+     private readonly joystickBase: Image;
+@@ -57,14 +63,7 @@ export class MobileJoystick extends VirtualJoystick {
+         // Disable the joystick by default
+         this.enable = false;
+ 
+-        // Show the joystick at the bottom middle of the screen
+-        const { width, height } = this.joystickScene.game.canvas;
+-        this.x = width / 2;
+-        this.y = height * 0.8;
+-
+-        // Add opacity
+-        this.joystickBase.setAlpha(0.3);
+-        this.joystickThumb.setAlpha(0.3);
++        this.descansar();
+ 
+         this.resizeCallback = this.resize.bind(this);
+         this.joystickScene.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCallback);
+@@ -78,6 +77,8 @@ export class MobileJoystick extends VirtualJoystick {
+         // The joystick is used by the player
+         this.enable = true;
+         this.visible = true;
++        this.joystickBase.setAlpha(0.9);
++        this.joystickThumb.setAlpha(1);
+ 
+         if (this.setimeout) clearTimeout(this.setimeout);
+     }
+@@ -92,7 +93,7 @@ export class MobileJoystick extends VirtualJoystick {
+             if (this.destroyed) {
+                 return;
+             }
+-            this.visible = false;
++            this.descansar();
+             if (this.scene instanceof DirtyScene) {
+                 this.scene.markDirty();
+             }
+@@ -110,11 +111,19 @@ export class MobileJoystick extends VirtualJoystick {
+             this.getDisplaySizeByElement(thumbSize),
+         );
+ 
+-        // TODO: change it to apply the good ratio of the canvas
+-        // Show the joystick at the bottom middle of the screen
+-        const { width, height } = this.joystickScene.game.canvas;
+-        this.x = width / 2;
+-        this.y = height * 0.8;
++        this.descansar();
++    }
++
++    /** A su sitio, a la vista (en un aparato que no sea sobre todo táctil, escondida). */
++    private descansar(): void {
++        const lienzo = this.joystickScene.game.canvas;
++        const escala = lienzo.width / (lienzo.clientWidth || lienzo.width);
++        const bajo = lienzo.clientHeight < 520;
++        this.x = REPOSO_X * escala;
++        this.y = lienzo.height - (bajo ? REPOSO_Y - 92 : REPOSO_Y) * escala;
++        this.joystickBase.setAlpha(ALFA_EN_REPOSO);
++        this.joystickThumb.setAlpha(ALFA_EN_REPOSO);
++        this.visible = touchScreenManager.primaryTouchDevice;
+     }
+ 
+     private getDisplaySizeByElement(element: number): number {
+diff --git a/play/src/front/Phaser/Game/GameMap/GameMapFrontWrapper.ts b/play/src/front/Phaser/Game/GameMap/GameMapFrontWrapper.ts
+index 89ce424..2f05779 100644
+--- a/play/src/front/Phaser/Game/GameMap/GameMapFrontWrapper.ts
++++ b/play/src/front/Phaser/Game/GameMap/GameMapFrontWrapper.ts
+@@ -173,6 +173,11 @@ export class GameMapFrontWrapper {
+                             .setAlpha(layer.opacity)
+                             .setVisible(layer.visible),
+                     );
++                    // HOT SPOT S.L. (parche 16): una capa con la propiedad «mezcla: multiplicar» tiñe lo que tiene debajo en vez de
++                    // taparlo (la luz de la noche): los colores del mapa se quedan, con otra luz.
++                    if (layer.properties?.some((p) => p.name === "mezcla" && p.value === "multiplicar")) {
++                        this.phaserLayers[this.phaserLayers.length - 1].setBlendMode(Phaser.BlendModes.MULTIPLY);
++                    }
+                 }
+             }
+             if (layer.type === "objectgroup" && layer.name === "floorLayer") {
+diff --git a/play/src/front/Phaser/UserInput/UserInputManager.ts b/play/src/front/Phaser/UserInput/UserInputManager.ts
+index bb5860e..acab1fa 100644
+--- a/play/src/front/Phaser/UserInput/UserInputManager.ts
++++ b/play/src/front/Phaser/UserInput/UserInputManager.ts
+@@ -138,7 +138,7 @@ export class UserInputManager {
+             }
+         });
+         this.joystick.on("pointerup", () => {
+-            this.joystick?.hide(1_000); // Hide the joystick after 1 second of inactivity
++            this.joystick?.hide(250); // HOT SPOT S.L. (parche 16): vuelve a su sitio enseguida
+         });
+     }
+ 
+diff --git a/play/src/front/Stores/MenuStore.ts b/play/src/front/Stores/MenuStore.ts
+index 5697454..d61dd09 100644
+--- a/play/src/front/Stores/MenuStore.ts
++++ b/play/src/front/Stores/MenuStore.ts
+@@ -154,7 +154,8 @@ function createSubMenusStore() {
+         {
+             type: "translated",
+             key: SubMenusInterface.help,
+-            visible: alwaysVisible,
++            // HOT SPOT S.L. (parche 16): solo servía para repetir el tutorial de WorkAdventure, que ya no se usa
++            visible: writable(false),
+         },
+     ]);
+     const { subscribe, update } = store;
+diff --git a/play/src/front/style/index.css b/play/src/front/style/index.css
+index 6cead95..1337b57 100644
+--- a/play/src/front/style/index.css
++++ b/play/src/front/style/index.css
+@@ -20,6 +20,8 @@
+ 
+ /* HOT SPOT S.L.: estilo retro (se carga el último para ganar a lo anterior) */
+ @import "hotspot-retro.css";
++/* …y la interfaz limpia, encima (parche 16) */
++@import "hotspot-interfaz.css";
+ 
+ @source "../../**/*.{html,js,svelte,ts}";
+ @source "../../../index.html";
+diff --git a/play/src/i18n/es-ES/warning.ts b/play/src/i18n/es-ES/warning.ts
+index 0a330b7..18f68a2 100644
+--- a/play/src/i18n/es-ES/warning.ts
++++ b/play/src/i18n/es-ES/warning.ts
+@@ -48,21 +48,18 @@ const warning: DeepPartial<Translation["warning"]> = {
+     },
+     pwaInstall: {
+         title: "Instalar HOT SPOT S.L.",
+-        description:
+-            "Instala la app para disfrutar de una mejor experiencia: acceso rápido, inicio automático y una experiencia similar a la de una aplicación.",
+-        descriptionIos:
+-            "Añade HOT SPOT S.L. a tu pantalla de inicio para disfrutar de una mejor experiencia y un acceso rápido.",
++        description: "Entra de un toque, sin buscar la pestaña.",
++        descriptionIos: "Ponla en tu pantalla de inicio y entra de un toque.",
+         feature1Title: "Acceso rápido",
+-        feature1Description: "Abre HOT SPOT S.L. desde tu menú Inicio, Dock o escritorio.",
+-        feature2Title: "Ventana de aplicación dedicada",
+-        feature2Description:
+-            "Mantén HOT SPOT S.L. separado de las pestañas del navegador y encuéntralo de un vistazo en la barra de tareas.",
++        feature1Description: "Con su icono, como cualquier otra aplicación.",
++        feature2Title: "A pantalla completa",
++        feature2Description: "Sin las barras del navegador: la oficina entera.",
+         feature3Title: "Iniciar con el ordenador",
+         feature3Description: "Abre HOT SPOT S.L. cuando se inicie tu dispositivo.",
+         iosStepsTitle: "Cómo instalar",
+-        iosStep1: "Toque el botón Compartir (cuadrado con flecha) en la parte inferior de Safari.",
+-        iosStep2: "Desplácese hacia abajo y toque «Añadir a la pantalla de inicio».",
+-        iosStep3: "Toque «Añadir» para confirmar.",
++        iosStep1: "Toca Compartir en Safari (el cuadrado con la flecha hacia arriba).",
++        iosStep2: "Baja y toca «Añadir a la pantalla de inicio».",
++        iosStep3: "Toca «Añadir».",
+         install: "Instalar la app de HOT SPOT S.L.",
+         installing: "Instalando…",
+         skip: "Continuar en el navegador",
