@@ -41,33 +41,33 @@ export const VERSION_DEL_AVISO = "v0.6.0";
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "Oficina y muñecos de estreno";
+export const TITULO = "Nueva oficina y nuevos muñecos";
 
 export const DESTACADAS: Destacada[] = [
     {
         icono: "persona",
-        titulo: "Tu muñeco, a tu manera",
-        texto: "Pelo, ropa, gafas, gorros, tatuajes y los colores que quieras. Está en «Más».",
+        titulo: "Personalización de los muñecos",
+        texto: "Nuevo editor con cerca de 200 piezas y 62 colores. Disponible en «Más», «Mi muñeco».",
     },
     {
         icono: "nuevo",
-        titulo: "Toda la oficina, dibujada de nuevo",
-        texto: "Cada sala y cada mueble, con el doble de detalle y un aire más moderno.",
+        titulo: "Rediseño completo de la oficina",
+        texto: "Todas las salas y el mobiliario se han dibujado de nuevo, con el doble de detalle.",
     },
     {
         icono: "baila",
-        titulo: "Ahora se baila de verdad",
-        texto: "Con pasos, y con pista de luces en el estudio.",
+        titulo: "Nuevas animaciones",
+        texto: "Movimientos propios para sentarse, bailar, saludar, aplaudir y beber.",
     },
 ];
 
 export const NOVEDADES: Novedad[] = [
-    "Tu muñeco de antes ya ha pasado al nuevo estilo. Cámbialo cuando quieras.",
-    "Puedes guardar tus looks favoritos y ponértelos de un toque.",
-    "Al saludar, aplaudir, beber o sentarse se mueve el muñeco entero.",
-    "La luz cambia a lo largo del día: mañana fría, tarde naranja y noche violeta.",
-    "Todo sigue en su sitio: las salas, los asientos y los objetos no se han movido.",
-    "Bombo, la Jefa de Producción y Don Balance también estrenan dibujo.",
+    "Los muñecos anteriores se han adaptado automáticamente al nuevo estilo.",
+    "El editor permite guardar varios looks y recuperarlos en cualquier momento.",
+    "La iluminación de la oficina cambia a lo largo del día.",
+    "El estudio incorpora una pista de baile iluminada.",
+    "Bombo, la Jefa de Producción y Don Balance se han rediseñado en el mismo estilo.",
+    "La distribución se mantiene: salas, asientos y objetos siguen en su sitio.",
 ];
 
 /** Lo que pone encima del histórico. */
