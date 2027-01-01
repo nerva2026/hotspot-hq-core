@@ -33,27 +33,37 @@ export type Destacada = { icono: NombreDeIcono; titulo: string; texto: string };
 export const peticionDeNovedades = writable(0);
 export const abrirNovedades = (): void => peticionDeNovedades.update((n) => n + 1);
 
-export const VERSION = "v0.5.1";
+export const VERSION = "v0.6.0";
 
 /** La versión de la que habla el aviso de bienvenida (ver arriba). */
-export const VERSION_DEL_AVISO = "v0.5.1";
+export const VERSION_DEL_AVISO = "v0.6.0";
 
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "Don Balance ya contesta";
+export const TITULO = "La oficina, de estreno";
 
 export const DESTACADAS: Destacada[] = [
     {
-        icono: "chat",
-        titulo: "Habla con Don Balance",
-        texto: "Acércate a su mesa, en Admin, y escríbele. Te contesta ahí mismo.",
+        icono: "nuevo",
+        titulo: "Todo dibujado de nuevo",
+        texto: "Cada sala, cada mueble y cada planta, con el doble de detalle y un aire más moderno.",
+    },
+    {
+        icono: "baila",
+        titulo: "Pista de luces en el estudio",
+        texto: "El suelo cambia de color mientras bailas.",
+    },
+    {
+        icono: "gato",
+        titulo: "Bombo también",
+        texto: "El mismo gato de siempre, mucho más guapo.",
     },
 ];
 
 export const NOVEDADES: Novedad[] = [
-    "Los socios tienen en su mesa el mismo chat que en Administración, con su historial.",
-    "El resto puede charlar con él. De las cuentas, eso sí, no suelta prenda.",
+    "La luz cambia a lo largo del día: mañana fría, tarde naranja y noche violeta.",
+    "Todo sigue en su sitio: las salas, los asientos y los objetos no se han movido.",
 ];
 
 /** Lo que pone encima del histórico. */
@@ -65,6 +75,16 @@ export const TITULO_DEL_HISTORICO = "Histórico de versiones"; // PROVISIONAL-v0
  * al final.
  */
 export const HISTORICO: VersionAnterior[] = [
+    {
+        version: "v0.5.1",
+        fecha: "1 ene 2027",
+        destacado: "Don Balance ya contesta",
+        novedades: [
+            "Acércate a la mesa de Don Balance, en Admin, y escríbele. Te contesta ahí mismo.",
+            "Los socios tienen en su mesa el mismo chat que en Administración, con su historial.",
+            "El resto puede charlar con él. De las cuentas, eso sí, no suelta prenda.",
+        ],
+    },
     {
         version: "v0.5.0",
         fecha: "1 ene 2027",
