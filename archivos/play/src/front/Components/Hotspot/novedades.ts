@@ -42,7 +42,7 @@ export const VERSION_DEL_AVISO = "v0.7.0-2";
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "Una oficina completamente nueva";
+export const TITULO = "Nuevo año, nueva oficina";
 
 export const DESTACADAS: Destacada[] = [
     {
