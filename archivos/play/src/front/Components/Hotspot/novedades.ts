@@ -36,18 +36,19 @@ export const abrirNovedades = (): void => peticionDeNovedades.update((n) => n + 
 export const VERSION = "v0.7.0";
 
 /** La versión de la que habla el aviso de bienvenida (ver arriba). */
-export const VERSION_DEL_AVISO = "v0.7.0";
+// (El «-2» es para que salga también a quien entró con el primer aviso de la v0.7.0, que no contaba lo de Administración.)
+export const VERSION_DEL_AVISO = "v0.7.0-2";
 
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "Nueva oficina, nuevos muñecos y nueva interfaz";
+export const TITULO = "Una oficina completamente nueva";
 
 export const DESTACADAS: Destacada[] = [
     {
-        icono: "persona",
-        titulo: "Personalización de los muñecos",
-        texto: "Nuevo editor con cerca de 200 piezas y 62 colores. Disponible en «Más», «Mi muñeco».",
+        icono: "administracion",
+        titulo: "Administración, con Don Balance integrado",
+        texto: "Cuentas, facturas y presupuestos de cada fiesta en una sola plataforma. Don Balance apunta, lee las facturas y responde en el chat. Para los socios.",
     },
     {
         icono: "nuevo",
@@ -55,22 +56,21 @@ export const DESTACADAS: Destacada[] = [
         texto: "Todo se ha dibujado de nuevo, con el doble de detalle y la luz de cada hora del día.",
     },
     {
+        icono: "persona",
+        titulo: "Personalización de los muñecos",
+        texto: "Nuevo editor con cerca de 200 piezas y 62 colores. Disponible en «Más», «Mi muñeco».",
+    },
+    {
         icono: "tareas",
         titulo: "Nueva interfaz en todas las pantallas",
         texto: "Tablón, pizarras, música y portada comparten el mismo diseño, en el ordenador y en el móvil.",
     },
-    {
-        icono: "baila",
-        titulo: "Nuevas animaciones",
-        texto: "Movimientos propios para sentarse, bailar, saludar, aplaudir y beber.",
-    },
 ];
 
 export const NOVEDADES: Novedad[] = [
+    "Nuevas animaciones para sentarse, bailar, saludar, aplaudir y beber.",
     "El tablón y el resto de pantallas muestran la cara del muñeco de cada persona.",
     "Nuevas pantallas de carga y de acceso, con el rótulo de HOT SPOT S.L. y Bombo.",
-    "Las pantallas enlazan directamente con Administración.",
-    "Don Balance aparece con su aspecto actual en el chat.",
 ];
 
 /** Lo que pone encima del histórico. */

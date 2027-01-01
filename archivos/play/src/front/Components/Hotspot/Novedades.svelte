@@ -210,6 +210,12 @@
     <div class="velo" onclick={alPulsarFondo}>
         <div class="ventana" role="dialog" aria-modal="true" aria-labelledby="hs-novedades-titulo" bind:this={ventana}>
             <div class="cuerpo">
+                <div class="rotulo" aria-hidden="true">
+                    <picture>
+                        <source media="(prefers-reduced-motion: reduce)" srcset="/static/images/hotspot/letras.png" />
+                        <img src="/static/images/hotspot/letras.gif" alt="" draggable="false" />
+                    </picture>
+                </div>
                 <h2 id="hs-novedades-titulo">{TITULO}</h2>
                 <div class="destacadas">
                     {#each DESTACADAS as d (d.titulo)}
@@ -279,10 +285,27 @@
         flex: 1;
         overflow-y: auto;
         overscroll-behavior: contain;
-        padding: 28px 26px 10px;
+        padding: 0 26px 10px;
         display: grid;
         gap: 18px;
         align-content: start;
+    }
+    /* Arriba, la calle y las letras de la casa, las mismas de las pantallas de entrada */
+    .rotulo {
+        display: grid;
+        place-items: center;
+        height: 156px;
+        margin: 0 -26px 4px;
+        background:
+            linear-gradient(rgba(25, 17, 39, 0.3), rgba(25, 17, 39, 0.55)),
+            url("/static/images/hotspot/fachada.png") center 62% / 960px;
+    }
+    .rotulo img {
+        display: block;
+        width: 376px;
+        max-width: 88vw;
+        height: auto;
+        image-rendering: pixelated;
     }
     h2 {
         margin: 0;
@@ -419,7 +442,14 @@
     }
     @media (max-width: 420px) {
         .cuerpo {
-            padding: 24px 20px 6px;
+            padding: 0 20px 6px;
+        }
+        .rotulo {
+            height: 128px;
+            margin: 0 -20px 2px;
+        }
+        .rotulo img {
+            width: 300px;
         }
         summary span {
             display: none;
