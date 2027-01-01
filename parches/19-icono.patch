@@ -1,0 +1,69 @@
+diff --git a/play/src/pusher/controllers/FrontController.ts b/play/src/pusher/controllers/FrontController.ts
+index 0c64202..347a83b 100644
+--- a/play/src/pusher/controllers/FrontController.ts
++++ b/play/src/pusher/controllers/FrontController.ts
+@@ -315,7 +315,16 @@ export class FrontController extends BaseHttpController {
+         const manifest = {
+             short_name: metaTagsData.title,
+             name: metaTagsData.title,
+-            icons: metaTagsData.manifestIcons,
++            icons: [
++                ...metaTagsData.manifestIcons,
++                // HOT SPOT S.L. (parche 19): para los Android que recortan el icono en círculo, con más aire alrededor
++                {
++                    src: "/static/images/hotspot/icono-recorte-512.png",
++                    sizes: "512x512",
++                    type: "image/png",
++                    purpose: "maskable",
++                },
++            ],
+             start_url: url.replace(`${req.protocol}://${req.hostname}`, ""),
+             background_color: metaTagsData.themeColor,
+             display_override: ["window-control-overlay", "minimal-ui"],
+@@ -332,7 +341,7 @@ export class FrontController extends BaseHttpController {
+                     url: "/",
+                     icons: [
+                         {
+-                            src: "/static/images/favicons/android-icon-192x192.png",
++                            src: "/static/images/hotspot/icono-192.png",
+                             sizes: "192x192",
+                             type: "image/png",
+                         },
+diff --git a/play/src/pusher/services/MetaTagsBuilder.ts b/play/src/pusher/services/MetaTagsBuilder.ts
+index 004e170..3dd46ec 100644
+--- a/play/src/pusher/services/MetaTagsBuilder.ts
++++ b/play/src/pusher/services/MetaTagsBuilder.ts
+@@ -17,24 +17,21 @@ export const MetaTagsDefaultValue: RequiredMetaTagsData = {
+     description: "La oficina de HOT SPOT S.L.",
+     author: "HOT SPOT",
+     provider: "HOT SPOT",
++    // La H y la S del rótulo, con sus bombillas (parche 19; salen de herramientas/arte/icono.py, en hotspot-hq-mapa)
+     favIcons: [
+-        {
+-            rel: "icon",
+-            sizes: "512x512",
+-            src: "/static/images/favicons/favicon-512x512.svg",
+-        },
++        { rel: "icon", sizes: "16x16", src: "/static/images/hotspot/icono-16.png" },
++        { rel: "icon", sizes: "32x32", src: "/static/images/hotspot/icono-32.png" },
++        { rel: "apple-touch-icon", sizes: "180x180", src: "/static/images/hotspot/icono-180.png" },
++        { rel: "icon", sizes: "192x192", src: "/static/images/hotspot/icono-192.png" },
+     ],
+     manifestIcons: [
+-        {
+-            src: "/static/images/favicons/icon-512x512.png",
+-            sizes: "512x512",
+-            type: "image/png",
+-        },
++        { src: "/static/images/hotspot/icono-192.png", sizes: "192x192", type: "image/png" },
++        { src: "/static/images/hotspot/icono-512.png", sizes: "512x512", type: "image/png" },
+     ],
+     appName: "HOT SPOT S.L.",
+     shortAppName: "HOT SPOT",
+-    themeColor: "#1C1715",
+-    cardImage: "/static/images/favicons/icon-512x512.png",
++    themeColor: "#191127",
++    cardImage: "/static/images/hotspot/icono-512.png",
+ };
+ 
+ export class MetaTagsBuilder {
