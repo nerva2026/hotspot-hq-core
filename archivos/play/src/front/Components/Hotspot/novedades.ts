@@ -52,7 +52,7 @@ export const DESTACADAS: Destacada[] = [
     {
         icono: "baila",
         titulo: "Pista de luces en el estudio",
-        texto: "El suelo cambia de color mientras bailas.",
+        texto: "El suelo se enciende y cambia de color todo el rato.",
     },
     {
         icono: "gato",
