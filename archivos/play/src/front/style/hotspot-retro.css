@@ -146,20 +146,85 @@
     font-variant-ligatures: none !important;
 }
 
-/* ---------- nombres sobre la cabeza: igual que los carteles de los personajes del mapa ---------- */
+/* ---------- nombres sobre la cabeza ---------- */
+/* Mitad interfaz, mitad juego: los colores y la letra (Outfit) son los de la barra y los paneles; la caja, la de los muebles:
+   contorno de tinta de un punto, esquinas en escalera y una línea de sombra abajo. Los personajes de la casa llevan la misma
+   en granate (public/paginas/nombre.html, en hotspot-hq-mapa): si se toca algo aquí, allí también.
+   Todo va en puntos del juego (--n), que la oficina multiplica según la ampliación. */
 .username-display {
-    background: rgba(10, 6, 5, 0.85) !important;
+    --n: calc(1px * var(--username-dom-scale, 1));
+    background: none !important;
     border-radius: 0 !important;
 }
-.username-display * {
-    border-radius: 0 !important;
+.username-display::before,
+.username-display::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+}
+/* el contorno: una caja de tinta con las esquinas de dos escalones */
+.username-display::before {
+    inset: calc(var(--n) * -1);
+    background: #1f1b28;
+    clip-path: polygon(
+        0 calc(3 * var(--n)), var(--n) calc(3 * var(--n)), var(--n) var(--n), calc(3 * var(--n)) var(--n), calc(3 * var(--n)) 0,
+        calc(100% - 3 * var(--n)) 0, calc(100% - 3 * var(--n)) var(--n), calc(100% - var(--n)) var(--n), calc(100% - var(--n)) calc(3 * var(--n)), 100% calc(3 * var(--n)),
+        100% calc(100% - 3 * var(--n)), calc(100% - var(--n)) calc(100% - 3 * var(--n)), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - 3 * var(--n)) calc(100% - var(--n)), calc(100% - 3 * var(--n)) 100%,
+        calc(3 * var(--n)) 100%, calc(3 * var(--n)) calc(100% - var(--n)), var(--n) calc(100% - var(--n)), var(--n) calc(100% - 3 * var(--n)), 0 calc(100% - 3 * var(--n))
+    );
+}
+/* el fondo: marfil, con su línea de sombra abajo */
+.username-display::after {
+    inset: 0;
+    background: linear-gradient(#d6cfba, #d6cfba) bottom / 100% var(--n) no-repeat #f7f4e8;
+    clip-path: polygon(
+        0 calc(2 * var(--n)), var(--n) calc(2 * var(--n)), var(--n) var(--n), calc(2 * var(--n)) var(--n), calc(2 * var(--n)) 0,
+        calc(100% - 2 * var(--n)) 0, calc(100% - 2 * var(--n)) var(--n), calc(100% - var(--n)) var(--n), calc(100% - var(--n)) calc(2 * var(--n)), 100% calc(2 * var(--n)),
+        100% calc(100% - 2 * var(--n)), calc(100% - var(--n)) calc(100% - 2 * var(--n)), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - 2 * var(--n)) calc(100% - var(--n)), calc(100% - 2 * var(--n)) 100%,
+        calc(2 * var(--n)) 100%, calc(2 * var(--n)) calc(100% - var(--n)), var(--n) calc(100% - var(--n)), var(--n) calc(100% - 2 * var(--n)), 0 calc(100% - 2 * var(--n))
+    );
 }
 .username-display > p {
-    font-family: "Silkscreen", "Pixelify Sans", monospace !important;
-    font-weight: 400 !important;
-    color: var(--hs-crema) !important;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-family: "Outfit", system-ui, sans-serif !important;
+    font-size: calc(9.5 * var(--n)) !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    color: #1a1a1a !important;
+}
+/* el punto del estado, redondo como lo es un círculo en el juego: a puntos */
+.username-display > span {
+    height: calc(7 * var(--n)) !important;
+    border-width: calc(2 * var(--n)) !important;
+    border-radius: 0 !important;
+    clip-path: polygon(
+        28.6% 0, 71.4% 0, 71.4% 14.3%, 85.7% 14.3%, 85.7% 28.6%, 100% 28.6%, 100% 71.4%, 85.7% 71.4%, 85.7% 85.7%, 71.4% 85.7%, 71.4% 100%,
+        28.6% 100%, 28.6% 85.7%, 14.3% 85.7%, 14.3% 71.4%, 0 71.4%, 0 28.6%, 14.3% 28.6%, 14.3% 14.3%, 28.6% 14.3%
+    );
+}
+/* el megáfono viene dibujado en blanco */
+.username-display > img {
+    filter: brightness(0);
+}
+/* quien habla: el contorno late en naranja, un punto cada vez; con el megáfono, en amarillo */
+.username-display.talking,
+.username-display.speaker {
+    animation: none !important;
+}
+.username-display.talking::before,
+.username-display.speaker::before {
+    background: #ff5900;
+    animation: hs-habla 0.7s steps(1) infinite;
+}
+.username-display.speaker::before {
+    background: #ffc400;
+}
+@keyframes hs-habla {
+    0% {
+        inset: calc(var(--n) * -2);
+    }
+    50% {
+        inset: calc(var(--n) * -3);
+    }
 }
 
 /* ---------- decir y pensar: las burbujas sobre la cabeza ---------- */
