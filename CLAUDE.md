@@ -34,7 +34,7 @@ están en otro repositorio: `nerva2026/hotspot-hq-mapa` (con su propio `CLAUDE.m
 
 | Ruta | Qué es |
 | --- | --- |
-| `parches/01…19-*.patch` | Cambios sobre WorkAdventure, en orden (tabla en `README.md`). |
+| `parches/01…20-*.patch` | Cambios sobre WorkAdventure, en orden (tabla en `README.md`). |
 | `archivos/` | Archivos propios que se copian encima (estilo retro, letras, marca, las piezas de los muñecos). |
 | `herramientas/retoques.py` | Dibuja los retoques de las letras (`hs-retoques-*.woff`: cifras claras y unas pocas letras de Pixelify Sans que se confundían) y los deja en `archivos/…/fonts/hotspot/` y en `tareas/publico/fuentes/`. Cada retoque lleva el mismo trato de «hinting» que la letra a la que acompaña (tablas `prep` y `gasp` de «sin ajuste»; los de Silkscreen, además, el bit de «tamaño en píxeles enteros»): sin ellas, Chromium en Linux les pasa su ajuste automático y las letras retocadas avanzan distinto que las de al lado (huecos desiguales). Los archivos llevan una fecha fija: volver a generarlos sin cambiar un dibujo no cambia ni un byte. |
 | `.github/workflows/hotspot-imagen.yml` | Construye la imagen `ghcr.io/nerva2026/hotspot-hq-play` (~7 min). |
@@ -135,6 +135,7 @@ El cartel de cumpleaños (`/tareas/cumples/`) y el puente (`/tareas/oficina/`) n
 
 ## Cosas de WorkAdventure que conviene saber
 
+- Cada persona tiene un solo muñeco (parche 20): para probar con dos a la vez hacen falta dos cuentas, no dos ventanas.
 - El servidor `back` solo acepta salas `/~/…` y `/_/…`: las direcciones cortas (`/oficina`) son alias
   (parche 05).
 - Muñecos: texturas de 96×128 (3×4 fotogramas de 32×32; filas abajo, izquierda, derecha, arriba).
