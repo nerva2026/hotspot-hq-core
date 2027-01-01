@@ -106,7 +106,7 @@ const PAGINAS: [RegExp, string, NombreDeIcono][] = [
     [/^\/tareas\/libro\b/, "Libro de cuentas", "administracion"],
     [/^\/tareas\/archivo\b/, "Archivo", "administracion"],
     [/^\/tareas\/?$/, "Tablón de tareas", "tareas"],
-    [/\/paginas\/don-balance\.html$/, "Don Balance", "chat"],
+    [/^\/tareas\/don-balance\b/, "Don Balance", "chat"],
     [/\/paginas\/jefa-produccion\.html$/, "Jefa de Producción", "chat"],
 ];
 export function paginaDeLaCasa(url: URL): { nombre: string; icono: NombreDeIcono } | null {

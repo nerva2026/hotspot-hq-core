@@ -33,37 +33,27 @@ export type Destacada = { icono: NombreDeIcono; titulo: string; texto: string };
 export const peticionDeNovedades = writable(0);
 export const abrirNovedades = (): void => peticionDeNovedades.update((n) => n + 1);
 
-export const VERSION = "v0.5.0";
+export const VERSION = "v0.5.1";
 
 /** La versión de la que habla el aviso de bienvenida (ver arriba). */
-export const VERSION_DEL_AVISO = "v0.5.0";
+export const VERSION_DEL_AVISO = "v0.5.1";
 
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "La oficina estrena interfaz";
+export const TITULO = "Don Balance ya contesta";
 
 export const DESTACADAS: Destacada[] = [
     {
-        icono: "mas",
-        titulo: "Una barra para todo",
-        texto: "Abajo y con nombres: Ir a, Tareas, Micro, Cámara y Más. Se lee, y en el móvil llegas con el pulgar.",
-    },
-    { icono: "ir", titulo: "Ir a", texto: "El plano de la oficina. Toca una sala o a alguien y tu muñeco va solo." },
-    {
-        icono: "mano",
-        titulo: "Un botón naranja",
-        texto: "Sale cuando hay algo que hacer al lado: hablar, abrir, coger. Ya no tapa a tu muñeco.",
+        icono: "chat",
+        titulo: "Habla con Don Balance",
+        texto: "Acércate a su mesa, en Admin, y escríbele. Te contesta ahí mismo.",
     },
 ];
 
 export const NOVEDADES: Novedad[] = [
-    "En el móvil, la palanca se ve y los gestos tienen su propio botón.",
-    "Durante una conversación, «Salir» te aparta de un toque.",
-    "Administración está en la barra (solo para los socios).",
-    "La noche ya no es gris: luz violeta, lámparas cálidas y neones encendidos.",
-    "Arriba ves en qué sala estás, quién hay y quién pincha.",
-    "«Más» junta tu estado, el chat, la pizarra, tu muñeco y los ajustes, sin menús de sobra.",
+    "Los socios tienen en su mesa el mismo chat que en Administración, con su historial.",
+    "El resto puede charlar con él. De las cuentas, eso sí, no suelta prenda.",
 ];
 
 /** Lo que pone encima del histórico. */
@@ -75,6 +65,22 @@ export const TITULO_DEL_HISTORICO = "Histórico de versiones"; // PROVISIONAL-v0
  * al final.
  */
 export const HISTORICO: VersionAnterior[] = [
+    {
+        version: "v0.5.0",
+        fecha: "1 ene 2027",
+        destacado: "Interfaz nueva",
+        novedades: [
+            "Una barra abajo, con nombres: Ir a, Tareas, Micro, Cámara y Más.",
+            "«Ir a»: el plano de la oficina. Toca una sala o a alguien y tu muñeco va solo.",
+            "Un botón naranja cuando hay algo que hacer al lado.",
+            "En el móvil, la palanca se ve y los gestos tienen su propio botón.",
+            "Durante una conversación, «Salir» te aparta de un toque.",
+            "Administración está en la barra (solo para los socios).",
+            "La noche ya no es gris: luz violeta, lámparas cálidas y neones encendidos.",
+            "Arriba ves en qué sala estás, quién hay y quién pincha.",
+            "«Más» junta tu estado, el chat, la pizarra, tu muñeco y los ajustes, sin menús de sobra.",
+        ],
+    },
     {
         version: "v0.4.1",
         fecha: "3 oct 2026",
