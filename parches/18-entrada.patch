@@ -1,0 +1,917 @@
+diff --git a/play/index.html b/play/index.html
+index 0ab3ce9..f898387 100644
+--- a/play/index.html
++++ b/play/index.html
+@@ -51,6 +51,102 @@
+             }
+         </style>
+ 
++        <link rel="preload" as="image" href="/static/images/hotspot/letras.gif" media="(min-aspect-ratio: 1/1)" />
++        <link rel="preload" as="image" href="/static/images/hotspot/letras-dos.gif" media="(max-aspect-ratio: 1/1)" />
++        <style>
++            /* HOT SPOT S.L. (parche 18): las pantallas de entrada. Aquí, para que la primera salga antes de que cargue nada;
++               las demás (carga, nombre, cámara, errores) usan lo mismo (Components/Hotspot/Entrada.svelte) */
++            .hs-entrada {
++                position: fixed;
++                inset: 0;
++                z-index: 10;
++                display: flex;
++                flex-direction: column;
++                align-items: center;
++                justify-content: center;
++                gap: 34px;
++                overflow: hidden;
++                background: #191127;
++                user-select: none;
++            }
++            .hs-entrada::before,
++            .hs-entrada::after {
++                content: "";
++                position: absolute;
++                inset: -8px;
++                background: url("/static/images/hotspot/fachada.png") center 42% / cover;
++                filter: blur(2px);
++            }
++            .hs-entrada::after {
++                inset: 0;
++                background: radial-gradient(90% 70% at 50% 46%, rgba(25, 17, 39, 0.5), rgba(25, 17, 39, 0.86));
++                filter: none;
++            }
++            .hs-entrada > * {
++                position: relative;
++                z-index: 1;
++            }
++            .hs-entrada-letras img {
++                display: block;
++                width: 501px;
++                height: auto;
++                image-rendering: pixelated;
++            }
++            .hs-entrada-barra {
++                position: relative;
++                width: min(360px, 74vw);
++                height: 10px;
++                border-radius: 5px;
++                background: rgba(247, 244, 232, 0.2);
++            }
++            .hs-entrada-barra i {
++                position: absolute;
++                inset: 0 auto 0 0;
++                min-width: 10px;
++                border-radius: 5px;
++                background: #ff5900;
++                transition: width 0.25s ease-out;
++            }
++            .hs-entrada-barra b {
++                position: absolute;
++                right: -24px;
++                bottom: 8px;
++                width: 45px;
++                height: 38px;
++                background: url("/static/images/hotspot/bombo-anda.png") 0 0 / 180px 38px;
++                image-rendering: pixelated;
++                animation: hs-anda 0.56s steps(4) infinite;
++            }
++            @keyframes hs-anda {
++                to {
++                    background-position-x: -180px;
++                }
++            }
++            @media (min-width: 1100px) and (min-height: 700px) {
++                .hs-entrada-letras img {
++                    width: 752px;
++                }
++            }
++            @media (max-aspect-ratio: 1/1) {
++                .hs-entrada-letras img {
++                    width: 246px;
++                }
++            }
++            @media (max-height: 420px) {
++                .hs-entrada {
++                    gap: 24px;
++                }
++                .hs-entrada-letras img {
++                    width: 376px;
++                }
++            }
++            @media (prefers-reduced-motion: reduce) {
++                .hs-entrada-barra b {
++                    animation: none;
++                }
++            }
++        </style>
++
+         <script>
+             if (localStorage && localStorage.getItem("debug_throttle")) {
+                 // This is a TEMPORARY TEST MODE that overloads setTimeout to detect when Chrome is throttling the page.
+@@ -208,7 +304,7 @@
+         {{/googleDrivePickerClientId}}
+ 
+     </head>
+-    <body id="body" style="margin: 0;background-color:rgb(27, 42, 65);" class="text-white">
++    <body id="body" style="margin: 0;background-color:#191127;" class="text-white">
+         <script>
+             (function() {
+                 window.__workadventureDeferredPwaPrompt = null;
+@@ -221,6 +317,16 @@
+         <input type="hidden" id="authToken" value="{{ authToken }}" name="authToken">
+         <input type="hidden" id="matrixLoginToken" value="{{ matrixLoginToken }}" name="matrixLoginToken">
+         <div id="app"></div>
++        <!-- La primera pantalla: la quita GameOverlay.svelte en cuanto hay otra debajo -->
++        <div id="hs-entrada" class="hs-entrada" style="z-index: 900" aria-hidden="true">
++            <picture class="hs-entrada-letras">
++                <source media="(max-aspect-ratio: 1/1) and (prefers-reduced-motion: reduce)" srcset="/static/images/hotspot/letras-dos.png" />
++                <source media="(max-aspect-ratio: 1/1)" srcset="/static/images/hotspot/letras-dos.gif" />
++                <source media="(prefers-reduced-motion: reduce)" srcset="/static/images/hotspot/letras.png" />
++                <img src="/static/images/hotspot/letras.gif" alt="" draggable="false" />
++            </picture>
++            <div class="hs-entrada-barra"><i style="width: 0"><b></b></i></div>
++        </div>
+         <script type="module" src="/src/svelte.ts"></script>
+     </body>
+     {{{cssVariablesOverride}}}
+diff --git a/play/src/front/Components/App.svelte b/play/src/front/Components/App.svelte
+index 320738e..0ed8e5c 100644
+--- a/play/src/front/Components/App.svelte
++++ b/play/src/front/Components/App.svelte
+@@ -204,7 +204,7 @@
+                     }
+                 },
+             },
+-            backgroundColor: "#1b2a41",
++            backgroundColor: "#191127",
+         };
+ 
+         game = new Game(config);
+diff --git a/play/src/front/Components/BrowserNotSupported/BrowserNotSupported.svelte b/play/src/front/Components/BrowserNotSupported/BrowserNotSupported.svelte
+index dc5f977..825d1f5 100644
+--- a/play/src/front/Components/BrowserNotSupported/BrowserNotSupported.svelte
++++ b/play/src/front/Components/BrowserNotSupported/BrowserNotSupported.svelte
+@@ -2,7 +2,7 @@
+     import { getBrowserInfo, getBrowserDisplayName } from "../../Utils/BrowserCompatibility";
+     import { LL } from "../../../i18n/i18n-svelte";
+     import Button from "../UI/Button.svelte";
+-    import bgMap from "../images/map-exemple.png";
++    import Entrada from "../Hotspot/Entrada.svelte";
+ 
+     let browserInfo = getBrowserInfo();
+     let browserName = getBrowserDisplayName();
+@@ -22,15 +22,9 @@
+ </script>
+ 
+ <div class="fixed inset-0 z-[9999] flex items-center justify-center bg-contrast-1100">
+-    <!-- Background image layer (like PictureInPicture) -->
++    <Entrada />
+     <div
+-        class="fixed z-[9998] top-0 left-0 w-full h-full bg-cover bg-center bg-no-repeat opacity-20 bg-black"
+-        style="background-image: url({bgMap});"
+-    ></div>
+-    <!-- Background color overlay -->
+-    <div class="fixed z-[9998] top-0 left-0 w-full h-full backdrop-blur-md opacity-70"></div>
+-    <div
+-        class="bg-contrast/95 backdrop-blur-md text-white z-[10000] w-[90%] m-auto left-0 right-0 sm:max-w-[600px] rounded-3xl max-h-full overflow-y-auto pointer-events-auto shadow-2xl"
++        class="hs-tarjeta relative z-[10000] w-[90%] m-auto left-0 right-0 sm:max-w-[600px] max-h-full overflow-y-auto pointer-events-auto"
+     >
+         <div class="p-8 flex flex-col justify-center items-center">
+             <div class="flex-row flex items-start w-full justify-between gap-4 mb-6">
+diff --git a/play/src/front/Components/EnableCamera/EnableCameraScene.svelte b/play/src/front/Components/EnableCamera/EnableCameraScene.svelte
+index 317e70f..33cee44 100644
+--- a/play/src/front/Components/EnableCamera/EnableCameraScene.svelte
++++ b/play/src/front/Components/EnableCamera/EnableCameraScene.svelte
+@@ -21,7 +21,7 @@
+     import { localUserStore } from "../../Connection/LocalUserStore";
+     import { gameManager } from "../../Phaser/Game/GameManager";
+ 
+-    import bgMap from "../images/map-exemple.png";
++    import Entrada from "../Hotspot/Entrada.svelte";
+     import Button from "../UI/Button.svelte";
+     import HorizontalSoundMeterWidget from "./HorizontalSoundMeterWidget.svelte";
+     import SelectMicrophone from "./SelectMicrophone.svelte";
+@@ -36,7 +36,6 @@
+     let { game }: Props = $props();
+ 
+     let enableCameraScene = $derived(game.scene.getScene(EnableCameraSceneName) as EnableCameraScene);
+-    const bgColor = gameManager.currentStartedRoom.backgroundColor ?? "#1B2A41";
+     let legals = gameManager.currentStartedRoom?.legals ?? {};
+ 
+     let selectedCamera: string | undefined = $state(undefined);
+@@ -191,6 +190,7 @@
+     /* eslint-disable svelte/no-at-html-tags */
+ </script>
+ 
++<Entrada />
+ <form
+     class="enableCameraScene pointer-events-auto relative z-30 m-0 px-2"
+     onsubmit={(event) => {
+@@ -204,9 +204,6 @@
+         >
+             <section class="mb-4 text-center">
+                 <h2 class="h4">{$LL.camera.enable.title()}</h2>
+-                <p class="opacity-50 w-2/3 m-auto pt-2 hidden md:block">
+-                    {$LL.camera.enable.start()}
+-                </p>
+             </section>
+ 
+             <div
+@@ -303,8 +300,6 @@
+         </div>
+     </section>
+ </form>
+-<div class="fixed start-0 top-0 w-dvw h-dvh bg-cover z-10" style="background-image: url('{bgMap}');"></div>
+-<div class="fixed start-0 top-0 w-dvw h-dvh bg-contrast/80 z-20" style="background-color: '{bgColor}';"></div>
+ 
+ <style>
+     .enableCameraScene {
+diff --git a/play/src/front/Components/GameOverlay.svelte b/play/src/front/Components/GameOverlay.svelte
+index e8e73d4..4683700 100644
+--- a/play/src/front/Components/GameOverlay.svelte
++++ b/play/src/front/Components/GameOverlay.svelte
+@@ -30,8 +30,6 @@
+     import MapDeletedPrompt from "./MapDeletedPrompt.svelte";
+     import LoaderScene from "./Loader/LoaderScene.svelte";
+     import EnableCameraScene from "./EnableCamera/EnableCameraScene.svelte";
+-    import bgMap from "./images/map-exemple.png";
+-    import defaultLoader from "./images/Workadventure.gif";
+     import GlobalCommunicationModal from "./Modal/GlobalCommunicationModal.svelte";
+     import Calendar from "./Calendar/Calendar.svelte";
+     import TodoList from "./TodoList/TodoList.svelte";
+@@ -47,11 +45,23 @@
+     }
+ 
+     let { game }: Props = $props();
+-</script>
+ 
+-<!-- Preload image loader TODO HUGO : Better way ? -->
+-<link rel="preload" as="image" href={bgMap} />
+-<link rel="preload" as="image" href={defaultLoader} />
++    // HOT SPOT S.L. (parche 18): la pantalla de index.html se queda hasta que hay otra que la sustituya
++    const hayPantalla = $derived(
++        $loaderVisibleStore ||
++            $errorScreenStore !== undefined ||
++            $errorStore.length > 0 ||
++            $loginSceneVisibleStore ||
++            $selectCharacterSceneVisibleStore ||
++            $selectCompanionSceneVisibleStore ||
++            $enableCameraSceneVisibilityStore ||
++            $pwaInstallSceneVisibleStore ||
++            $gameSceneIsLoadedStore,
++    );
++    $effect(() => {
++        if (hayPantalla) document.getElementById("hs-entrada")?.remove();
++    });
++</script>
+ 
+ {#if $loaderVisibleStore}
+     <div class="bg-contrast">
+diff --git a/play/src/front/Components/Loader/LoaderScene.svelte b/play/src/front/Components/Loader/LoaderScene.svelte
+index f442092..4293dd9 100644
+--- a/play/src/front/Components/Loader/LoaderScene.svelte
++++ b/play/src/front/Components/Loader/LoaderScene.svelte
+@@ -1,42 +1,10 @@
+ <script lang="ts">
++    // HOT SPOT S.L. (parche 18): la calle, las letras y Bombo, que anda por la barra según carga
+     import { fade } from "svelte/transition";
+     import { loaderProgressStore } from "../../Stores/LoaderStore";
+-    import { gameManager } from "../../Phaser/Game/GameManager";
+-    import bgMap from "../images/map-exemple.png";
+-    import defaultLoader from "../images/Workadventure.gif";
+-
+-    const logo = gameManager.currentStartedRoom.loadingLogo ?? defaultLoader;
+-    const sceneBg = gameManager.currentStartedRoom.backgroundSceneImage ?? bgMap;
+-    const bgColor = gameManager.currentStartedRoom.backgroundColor ?? "#1B2A41";
+-    const primary = gameManager.currentStartedRoom.primaryColor ?? "#4056F6";
++    import Entrada from "../Hotspot/Entrada.svelte";
+ </script>
+ 
+-<div
+-    class="absolute top-0 left-0 z-50 h-dvh w-dvw"
+-    in:fade={{ duration: 100 }}
+-    out:fade={{ delay: 500, duration: 300 }}
+->
+-    <div class="flex items-center min-h-dvh w-dvw relative z-30">
+-        <div class="flex flex-col items-center justify-center w-full h-full relative">
+-            <!--
+-            {#if gameManager.currentStartedRoom.loadingLogo && gameManager.currentStartedRoom.showPoweredBy !== false}
+-                <h1 class="text-white" >COUCOU { $loaderProgressStore }</h1>
+-            {/if}
+-            -->
+-            <div class="mb-4 w-full flex justify-center">
+-                <img draggable="false" src={logo} class="max-w-[300px] max-h-[150px] px-4" alt="Logo loading screen" />
+-            </div>
+-            <div class="w-full h-3 bg-contrast py-[2px]">
+-                <div
+-                    class="h-full transition-all duration-200"
+-                    style="width: {$loaderProgressStore * 100}%; background-color: {primary};"
+-                ></div>
+-            </div>
+-        </div>
+-    </div>
+-    <div class="absolute left-0 top-0 w-full h-full bg-cover z-10 blur" style="background-image: url({sceneBg});"></div>
+-    <div
+-        class="absolute left-0 top-0 w-full h-full z-20 backdrop-blur-md opacity-70"
+-        style="background-color: {bgColor};"
+-    ></div>
++<div class="absolute top-0 left-0 z-50 h-dvh w-dvw" out:fade={{ delay: 400, duration: 300 }}>
++    <Entrada letras progreso={$loaderProgressStore} />
+ </div>
+diff --git a/play/src/front/Components/Login/LoginScene.svelte b/play/src/front/Components/Login/LoginScene.svelte
+index 8549a34..295d18d 100644
+--- a/play/src/front/Components/Login/LoginScene.svelte
++++ b/play/src/front/Components/Login/LoginScene.svelte
+@@ -3,13 +3,11 @@
+     import type { LoginScene } from "../../Phaser/Login/LoginScene";
+     import { LoginSceneName } from "../../Phaser/Login/LoginScene";
+     import { MAX_USERNAME_LENGTH } from "../../Enum/EnvironmentVariable";
+-    import logoImg from "../images/logo.svg";
+-    import poweredByWorkAdventureImg from "../images/Powered_By_WorkAdventure_Big.png";
+-    import bgMap from "../images/map-exemple.png";
+     import { gameManager } from "../../Phaser/Game/GameManager";
+     import { LL, locale } from "../../../i18n/i18n-svelte";
+     import { NameNotValidError, NameTooLongError } from "../../Exception/NameError";
+-    import Button from "../UI/Button.svelte";
++    import Entrada from "../Hotspot/Entrada.svelte";
++    import Letras from "../Hotspot/Letras.svelte";
+ 
+     interface Props {
+         game: Game;
+@@ -23,37 +21,26 @@
+     let startValidating = $state(false);
+     let errorName = $state("");
+ 
+-    let logo = gameManager.currentStartedRoom.loginSceneLogo ?? logoImg;
+     let legals = gameManager.currentStartedRoom?.legals ?? {};
+ 
+-    const sceneBg = gameManager.currentStartedRoom.backgroundSceneImage ?? bgMap;
+-
+     let legalStrings: string[] = [];
+     if (legals?.termsOfUseUrl) {
+         legalStrings.push(
+-            '<a href="' +
+-                encodeURI(legals.termsOfUseUrl) +
+-                '" target="_blank" class="text-white no-underline hover:underline bold hover:text-white">' +
+-                $LL.login.termsOfUse() +
+-                "</a>",
++            '<a href="' + encodeURI(legals.termsOfUseUrl) + '" target="_blank" >' + $LL.login.termsOfUse() + "</a>",
+         );
+     }
+     if (legals?.privacyPolicyUrl) {
+         legalStrings.push(
+             '<a href="' +
+                 encodeURI(legals.privacyPolicyUrl) +
+-                '" target="_blank" class="text-white no-underline hover:underline bold hover:text-white">' +
++                '" target="_blank" >' +
+                 $LL.login.privacyPolicy() +
+                 "</a>",
+         );
+     }
+     if (legals?.cookiePolicyUrl) {
+         legalStrings.push(
+-            '<a href="' +
+-                encodeURI(legals.cookiePolicyUrl) +
+-                '" target="_blank" class="text-white no-underline hover:underline bold hover:text-white">' +
+-                $LL.login.cookiePolicy() +
+-                "</a>",
++            '<a href="' + encodeURI(legals.cookiePolicyUrl) + '" target="_blank" >' + $LL.login.cookiePolicy() + "</a>",
+         );
+     }
+ 
+@@ -88,28 +75,12 @@
+         }
+     }
+ 
+-    function getBackgroundColor() {
+-        if (!gameManager.currentStartedRoom) return undefined;
+-        return gameManager.currentStartedRoom.backgroundColor;
+-    }
+-
+     /* eslint-disable svelte/no-at-html-tags */
+ </script>
+ 
+-<section class="self-center absolute z-30 top-0 text-center w-full">
+-    <img
+-        draggable="false"
+-        src={logo}
+-        alt="logo"
+-        class="main-logo inline mt-8 {gameManager.currentStartedRoom.loginSceneLogo
+-            ? 'max-h-[200px] object-cover'
+-            : ''}"
+-        style="width: 333px;"
+-    />
+-</section>
+-
++<Entrada />
+ <form
+-    class="loginScene h-dvh flex flex-col items-center justify-center pointer-events-auto relative z-30"
++    class="loginScene hs-pantalla pointer-events-auto"
+     onsubmit={(event) => {
+         event.preventDefault();
+         submit().catch((error) => {
+@@ -117,64 +88,42 @@
+         });
+     }}
+ >
+-    <div class="w-full sm:w-96 md:w-10/12 lg:w-1/2 xl:w-1/3 rounded mx-auto text-center p-8">
+-        <section class="text-center flex h-fit flex-col justify-center items-center mb-0">
+-            <span class="text-white text-lg bold">
+-                {$LL.login.input.name.placeholder()}
+-            </span>
+-            <!-- svelte-ignore a11y_autofocus -->
+-            <input
+-                type="text"
+-                name="fname"
+-                data-testid="loginSceneNameInput"
+-                placeholder={$LL.login.input.name.placeholder()}
+-                class="w-52 md:w-96 h-12 text text-center bg-contrast rounded border border-solid border-white/20 mt-4 mb-0"
+-                autofocus
+-                maxlength={MAX_USERNAME_LENGTH}
+-                bind:value={name}
+-                onkeypress={() => {
+-                    startValidating = true;
+-                }}
+-                class:border-danger={(name.trim() === "" && startValidating) || errorName !== ""}
+-            />
+-            {#if (name.trim() === "" && startValidating) || errorName !== ""}
+-                <p class="err text-xs text-danger italic pt-2 mb-0">
+-                    {#if errorName}{errorName}{:else}{$LL.login.input.name.empty()}{/if}
+-                </p>
+-            {/if}
+-        </section>
+-        <section
+-            class="action flex h-fit justify-center m-0"
+-            class:opacity-50={(name.trim() === "" && startValidating) || errorName !== ""}
++    <Letras />
++    <div class="hs-tarjeta">
++        <label for="hs-nombre">{$LL.login.input.name.placeholder()}</label>
++        <!-- svelte-ignore a11y_autofocus -->
++        <input
++            id="hs-nombre"
++            type="text"
++            name="fname"
++            data-testid="loginSceneNameInput"
++            autofocus
++            autocomplete="off"
++            maxlength={MAX_USERNAME_LENGTH}
++            bind:value={name}
++            onkeypress={() => {
++                startValidating = true;
++            }}
++            class:mal={(name.trim() === "" && startValidating) || errorName !== ""}
++        />
++        {#if (name.trim() === "" && startValidating) || errorName !== ""}
++            <p class="err hs-mal">
++                {#if errorName}{errorName}{:else}{$LL.login.input.name.empty()}{/if}
++            </p>
++        {/if}
++        <button
++            type="submit"
++            class="hs-boton loginSceneFormSubmit"
++            disabled={(name.trim() === "" && startValidating) || errorName !== ""}
+         >
+-            <Button
+-                type="submit"
+-                disabled={(name.trim() === "" && startValidating) || errorName !== ""}
+-                variant="secondary"
+-                size="lg"
+-                class="mt-4 w-52 md:w-96 bold text-center block loginSceneFormSubmit"
+-            >
+-                {$LL.login.continue()}
+-            </Button>
+-        </section>
++            {$LL.login.continue()}
++        </button>
+         {#if legalString}
+-            <section class="terms-and-conditions h-fit text-center w-full">
+-                <p class="text-white text-xs italic opacity-50">
+-                    {@html $LL.login.terms({
+-                        links: legalString,
+-                    })}
+-                </p>
+-            </section>
++            <p class="terms-and-conditions">
++                {@html $LL.login.terms({
++                    links: legalString,
++                })}
++            </p>
+         {/if}
+     </div>
+-    {#if logo !== logoImg && gameManager.currentStartedRoom.showPoweredBy !== false}
+-        <section class="text-right flex powered-by justify-center items-end">
+-            <img draggable="false" src={poweredByWorkAdventureImg} alt="Powered by WorkAdventure" class="h-14" />
+-        </section>
+-    {/if}
+ </form>
+-<div
+-    class="absolute left-0 top-0 w-full h-full z-20 bg-contrast opacity-80"
+-    style={getBackgroundColor() != undefined ? `background-color: ${getBackgroundColor()};` : ""}
+-></div>
+-<div class="absolute left-0 top-0 w-full h-full bg-cover z-10" style="background-image: url('{sceneBg}');"></div>
+diff --git a/play/src/front/Components/PwaInstall/PwaInstallScreen.svelte b/play/src/front/Components/PwaInstall/PwaInstallScreen.svelte
+index 02d2421..3673a9a 100644
+--- a/play/src/front/Components/PwaInstall/PwaInstallScreen.svelte
++++ b/play/src/front/Components/PwaInstall/PwaInstallScreen.svelte
+@@ -1,11 +1,6 @@
+ <script lang="ts">
+     import { onDestroy, onMount } from "svelte";
+     import { LL } from "../../../i18n/i18n-svelte";
+-    import logoImg from "../images/logo.svg";
+-    import bgMap from "../images/map-exemple.png";
+-    import poweredByWorkAdventureImg from "../images/Powered_By_WorkAdventure_Big.png";
+-    import pwaDefaultBackground from "../images/pwa-background-image.jpg";
+-    import { gameManager } from "../../Phaser/Game/GameManager";
+     import { analyticsClient } from "../../Administration/AnalyticsClient";
+     import {
+         pwaInstallUiStore,
+@@ -16,11 +11,10 @@
+     } from "../../Stores/PwaInstallStore";
+     import { detectIos, markPwaPromptNeverShow } from "../../Utils/PwaInstallEligibility";
+     import Button from "../UI/Button.svelte";
++    import Entrada from "../Hotspot/Entrada.svelte";
++    import Letras from "../Hotspot/Letras.svelte";
+     import { IconApps, IconAppWindow, IconHistory } from "@wa-icons";
+ 
+-    let logo = $state(logoImg);
+-    let sceneBg = $state(bgMap);
+-
+     let neverShowAgain = $state(false);
+     // HOT SPOT S.L. (parche 16): «Iniciar con el ordenador» no pinta nada en un móvil
+     const enMovil = window.matchMedia("(pointer: coarse)").matches;
+@@ -29,29 +23,12 @@
+     onMount(() => {
+         unsubscribePwa = initPwaInstallUiListeners();
+         analyticsClient.pwaInstallPromptShown(detectIos());
+-
+-        gameManager.currentStartedRoomPromise
+-            .then((room) => {
+-                if (room.loginSceneLogo) {
+-                    logo = room.loginSceneLogo;
+-                }
+-                if (room.backgroundSceneImage) {
+-                    sceneBg = room.backgroundSceneImage;
+-                }
+-            })
+-            .catch((e) => {
+-                console.error("Error while loading current room for PWA install screen", e);
+-            });
+     });
+ 
+     onDestroy(() => {
+         unsubscribePwa?.();
+     });
+ 
+-    function getBackgroundColor(): string | undefined {
+-        return gameManager.currentStartedRoom?.backgroundColor;
+-    }
+-
+     function handleContinue(): void {
+         if (neverShowAgain) {
+             neverShowPwaPage();
+@@ -72,56 +49,22 @@
+     }
+ </script>
+ 
++<Entrada />
+ <div
+     class="pwa-install-screen loginScene relative z-30 flex w-full h-full flex-col items-center justify-center overflow-y-auto pointer-events-auto font-[roboto]"
+ >
+-    <!-- Full-page background -->
+-    <div
+-        class="absolute inset-0 z-0 bg-cover bg-center h-full w-full"
+-        style="background-image: url('{sceneBg}');"
+-        aria-hidden="true"
+-    ></div>
+-    <!-- Dim overlay (room tint or default blue) -->
+-    <div
+-        class="absolute inset-0 z-[1] backdrop-blur-[2px] h-full w-full"
+-        style={getBackgroundColor() != undefined
+-            ? `background-color: ${getBackgroundColor()}; opacity: 0.82;`
+-            : "background-color: rgb(26 20 40 / 0.82);"}
+-        aria-hidden="true"
+-    ></div>
+-
+     <div
+         class="relative z-10 mx-auto flex w-full max-w-[min(510px,calc(100vw-2rem))] flex-col items-center gap-6 px-4 py-10"
+     >
+-        <div class="w-full overflow-hidden rounded-2xl bg-contrast text-left">
+-            <!-- Header: banner + logo + italic pitch -->
+-            <div class="hidden relative min-h-[200px] md:block">
+-                <div class="absolute inset-0 bg-cover bg-center" aria-hidden="true">
+-                    <img draggable="false" src={pwaDefaultBackground} alt="" class="h-full w-full object-cover" />
+-                </div>
+-                <div class="absolute inset-0 bg-black/40" aria-hidden="true"></div>
+-                <div
+-                    class="absolute flex flex-col justify-center content-center items-center gap-4 px-6 py-4 text-center w-full h-full"
+-                >
+-                    <img
+-                        draggable="false"
+-                        src={logo}
+-                        alt=""
+-                        class="h-auto w-[min(280px,75vw)] max-h-[72px] object-contain drop-shadow-md {gameManager
+-                            .currentStartedRoom.loginSceneLogo
+-                            ? 'max-h-[100px]'
+-                            : 'brightness-0 invert'}"
+-                    />
+-                    <p class="m-0 max-w-sm text-sm italic leading-snug text-white/90">
+-                        {#if $pwaInstallUiStore.isIos}
+-                            {$LL.warning.pwaInstall.descriptionIos()}
+-                        {:else}
+-                            {$LL.warning.pwaInstall.description()}
+-                        {/if}
+-                    </p>
+-                </div>
+-            </div>
+-
++        <Letras />
++        <div class="hs-tarjeta w-full text-left">
++            <p class="m-0 px-6 pt-6 text-center">
++                {#if $pwaInstallUiStore.isIos}
++                    {$LL.warning.pwaInstall.descriptionIos()}
++                {:else}
++                    {$LL.warning.pwaInstall.description()}
++                {/if}
++            </p>
+             <div class="flex flex-col gap-6 px-6 py-6">
+                 <ul class="m-0 flex list-none flex-col gap-2 p-0 md:px-6">
+                     <li class="flex gap-3">
+@@ -186,7 +129,6 @@
+                         <Button
+                             type="button"
+                             variant="secondary"
+-                            class="!text-lg"
+                             onclick={handleInstall}
+                             disabled={$pwaInstallUiStore.installing}
+                             dataTestId="pwa-install-button"
+@@ -207,11 +149,9 @@
+                         </Button>
+                     {/if}
+ 
+-                    <!-- No variant: the design system's `.btn-light .btn-label` is dark, but this
+-                         translucent button needs the base white label, which no-variant keeps. -->
+                     <Button
+                         type="button"
+-                        class="!bg-white/10 !text-lg !text-white hover:!bg-white/20"
++                        class="hs-claro"
+                         onclick={() => {
+                             analyticsClient.pwaContinueInBrowserClick();
+                             handleContinue();
+@@ -247,11 +187,5 @@
+                 </div>
+             </div>
+         </div>
+-
+-        {#if logo !== logoImg && gameManager.currentStartedRoom.showPoweredBy !== false}
+-            <section class="flex justify-center pb-2">
+-                <img draggable="false" src={poweredByWorkAdventureImg} alt="Powered by WorkAdventure" class="h-14" />
+-            </section>
+-        {/if}
+     </div>
+ </div>
+diff --git a/play/src/front/Components/UI/ErrorScreen.svelte b/play/src/front/Components/UI/ErrorScreen.svelte
+index 20eb4e1..4c45f80 100644
+--- a/play/src/front/Components/UI/ErrorScreen.svelte
++++ b/play/src/front/Components/UI/ErrorScreen.svelte
+@@ -1,31 +1,16 @@
+ <script lang="ts">
+-    import { fly } from "svelte/transition";
++    import { fade } from "svelte/transition";
+     import { onDestroy } from "svelte";
+     import { errorScreenStore } from "../../Stores/ErrorScreenStore";
+-    import { gameManager } from "../../Phaser/Game/GameManager";
+     import { connectionManager } from "../../Connection/ConnectionManager";
+ 
+     import LL from "../../../i18n/i18n-svelte";
+     import { userIsConnected } from "../../Stores/MenuStore";
+-
+-    import logoImg from "../images/logo-min-white.png";
+-    import LoaderIcon from "../Icons/LoaderIcon.svelte";
+-    import type { Room } from "../../Connection/Room";
+-    import Button from "./Button.svelte";
+-    import errorGif from "./images/error.gif";
+-    import { IconRefresh } from "@wa-icons";
++    import Entrada from "../Hotspot/Entrada.svelte";
++    import Letras from "../Hotspot/Letras.svelte";
+ 
+     let errorScreen = $errorScreenStore;
+ 
+-    let startRoom: Room | undefined = $state();
+-    try {
+-        startRoom = gameManager?.currentStartedRoom;
+-    } catch {
+-        startRoom = undefined;
+-    }
+-
+-    let logoErrorSrc = $derived(startRoom?.loginSceneLogo ?? logoImg);
+-
+     function click() {
+         if (errorScreen?.type === "unauthorized") connectionManager.logout();
+         else window.location.reload();
+@@ -41,10 +26,6 @@
+         onDestroy(() => clearInterval(interval));
+     }
+ 
+-    function getBackgroundColor() {
+-        return startRoom?.backgroundColor;
+-    }
+-
+     function logout() {
+         connectionManager.logout();
+     }
+@@ -52,70 +33,35 @@
+     let detailsStylized = $derived((details ?? "").replace("{time}", `${timeVar / 1000}`));
+ </script>
+ 
+-{#snippet refreshIcon()}
+-    <IconRefresh />
+-{/snippet}
+-
+ {#if $errorScreenStore}
+     <main
+-        class="errorScreen bg-contrast pointer-events-auto w-full text-white text-center absolute flex flex-wrap items-center justify-center h-full top-0 left-0 right-0 mx-auto overflow-scroll py-5"
++        class="errorScreen pointer-events-auto absolute inset-0 overflow-auto"
+         data-testid={$errorScreenStore.type === "reconnecting" ? "reconnecting-error-screen" : undefined}
+-        style={getBackgroundColor() != undefined ? `background-color: ${getBackgroundColor()};` : ""}
+-        transition:fly={{ y: -200, duration: 500 }}
++        transition:fade={{ duration: 200 }}
+     >
+-        <div class="flex flex-col items-center" style=" width: 90%;">
+-            <!-- <div class="logo" bind:this={logoErrorParent} />
+-            <div class="icon" bind:this={imageErrorParent} /> -->
+-            <div class="logo">
+-                {#if logoErrorSrc && $errorScreenStore.type !== "reconnecting"}
+-                    <img
+-                        src={errorScreen?.imageLogo ?? logoErrorSrc}
+-                        alt="Logo error"
+-                        style="max-height:25vh; max-width:80%;"
+-                        draggable="false"
+-                    />
++        <Entrada />
++        <div class="hs-pantalla">
++            <Letras />
++            <div class="hs-tarjeta">
++                {#if $errorScreenStore.type !== "retry"}<h2>{$errorScreenStore.title}</h2>{/if}
++                {#if $errorScreenStore.subtitle}<p>{$errorScreenStore.subtitle}</p>{/if}
++                {#if detailsStylized}<p class="hs-detalle">{detailsStylized}</p>{/if}
++                {#if $errorScreenStore.type === "retry" || $errorScreenStore.type === "reconnecting"}
++                    <span class="hs-esperando" aria-hidden="true"></span>
+                 {/if}
+-            </div>
+-            <div class="icon">
+-                <img
+-                    src={errorScreen?.image ?? startRoom?.errorSceneLogo ?? errorGif}
+-                    alt="Error"
+-                    style="height:125px; max-width:100%;"
+-                    draggable="false"
+-                />
+-            </div>
+-            {#if $errorScreenStore.type !== "retry"}<h2 class="mt-10">{$errorScreenStore.title}</h2>{/if}
+-            {#if $errorScreenStore.subtitle}<p>{$errorScreenStore.subtitle}</p>{/if}
+-            {#if $errorScreenStore.type !== "retry" && $errorScreenStore.type !== "reconnecting"}<p class="code">
+-                    Code : {$errorScreenStore.code}
+-                </p>{/if}
+-            <div class="details flex flex-row items-center justify-center content-center gap-2">
+-                <span>{detailsStylized}</span>
+-                {#if $errorScreenStore.type === "retry"}
+-                    <div class="loading"></div>
+-                {:else if $errorScreenStore.type === "reconnecting"}
+-                    <LoaderIcon />
+-                {/if}
+-            </div>
+-            <div class="flex gap-2">
+                 {#if ($errorScreenStore.type === "retry" && $errorScreenStore.canRetryManual) || $errorScreenStore.type === "unauthorized"}
+-                    <Button
+-                        type="button"
+-                        size="lg"
+-                        variant="light"
+-                        appearance="border"
+-                        class="button"
+-                        icon={$errorScreenStore.type === "retry" ? refreshIcon : undefined}
+-                        onclick={click}
++                    <button type="button" class="hs-boton button" onclick={click}
++                        >{$errorScreenStore.buttonTitle}</button
+                     >
+-                        {$errorScreenStore.buttonTitle}
+-                    </Button>
+                     {#if $userIsConnected}
+-                        <Button type="button" size="lg" variant="secondary" class="button" onclick={logout}>
++                        <button type="button" class="hs-boton claro button" onclick={logout}>
+                             {$LL.menu.profile.logout()}
+-                        </Button>
++                        </button>
+                     {/if}
+                 {/if}
++                {#if $errorScreenStore.type !== "retry" && $errorScreenStore.type !== "reconnecting"}
++                    <p class="code">Code : {$errorScreenStore.code}</p>
++                {/if}
+             </div>
+         </div>
+     </main>
+@@ -125,71 +71,9 @@
+     main.errorScreen {
+         min-width: 300px;
+         z-index: 700;
+-        .logo {
+-            margin: 0 auto 50px auto;
+-        }
+-        .icon {
+-            margin: 0 auto 25px auto;
+-        }
+-        h2 {
+-            padding: 5px;
+-            font-size: 30px;
+-        }
+-        p.code {
+-            font-size: 12px;
+-            opacity: 0.6;
+-            /* Prefixed too, or WebKit ignores the opt-in and `body` keeps this unselectable. */
+-            -webkit-user-select: text;
+-            user-select: text;
+-        }
+-        .loading {
+-            display: inline-block;
+-            min-width: 20px;
+-            position: relative;
+-            margin-left: 5px;
+-        }
+-        .loading:after {
+-            overflow: hidden;
+-            display: inline-block;
+-            vertical-align: bottom;
+-            -webkit-animation: ellipsis steps(4, end) 900ms infinite;
+-            animation: ellipsis steps(4, end) 900ms infinite;
+-            content: "\2026";
+-            width: 0;
+-            font-family: "Press Start 2P";
+-            font-size: 16px;
+-            position: absolute;
+-            left: 0;
+-            top: -19px;
+-        }
+-        /* Global so it reaches the <button> rendered by <Button> (scoped CSS would not). */
+-        :global(.button) {
+-            cursor: pointer;
+-            font-size: 14px;
+-        }
+-    }
+-
+-    @media all and (max-device-width: 480px) {
+-        main.errorScreen {
+-            .logo {
+-                width: 90%;
+-                max-width: 90vw;
+-            }
+-            .icon {
+-                height: 60px;
+-            }
+-        }
+-    }
+-
+-    @keyframes ellipsis {
+-        to {
+-            width: 1.25em;
+-        }
+     }
+-
+-    @-webkit-keyframes ellipsis {
+-        to {
+-            width: 1.25em;
+-        }
++    .code {
++        -webkit-user-select: text;
++        user-select: text;
+     }
+ </style>
+diff --git a/play/src/i18n/es-ES/login.ts b/play/src/i18n/es-ES/login.ts
+index db4210e..fda6ed5 100644
+--- a/play/src/i18n/es-ES/login.ts
++++ b/play/src/i18n/es-ES/login.ts
+@@ -5,7 +5,7 @@ const login: DeepPartial<Translation["login"]> = {
+     genericError: "Ocurrió un error",
+     input: {
+         name: {
+-            placeholder: "Introduzca su nombre",
++            placeholder: "Escribe tu nombre",
+             empty: "El nombre está vacío",
+             tooLongError: "El nombre es muy largo",
+             notValidError: "El nombre no es válido",
+diff --git a/play/src/pusher/services/LocalAdmin.ts b/play/src/pusher/services/LocalAdmin.ts
+index dd59132..14de4d5 100644
+--- a/play/src/pusher/services/LocalAdmin.ts
++++ b/play/src/pusher/services/LocalAdmin.ts
+@@ -318,12 +318,12 @@ class LocalAdmin implements AdminInterface {
+             group: wamUrl ? "default" : null,
+             opidLogoutRedirectUrl: OPID_CLIENT_ID ? "/cuentas/salir" : null,
+             opidUsernamePolicy: opidWokaNamePolicyCheck.success ? opidWokaNamePolicyCheck.data : null,
+-            loadingLogo: "/static/images/hotspot/marca.png",
+-            loginSceneLogo: "/static/images/hotspot/marca.png",
+-            errorSceneLogo: "/static/images/hotspot/marca.png",
++            loadingLogo: "/static/images/hotspot/letras.png",
++            loginSceneLogo: "/static/images/hotspot/letras.png",
++            errorSceneLogo: "/static/images/hotspot/letras.png",
+             backgroundSceneImage: "/static/images/hotspot/fachada.png",
+-            backgroundColor: "#1C1715",
+-            primaryColor: "#E0562A",
++            backgroundColor: "#191127",
++            primaryColor: "#ff5900",
+             showPoweredBy: false,
+             loadingCowebsiteLogo: null,
+             enableChat: ENABLE_CHAT,

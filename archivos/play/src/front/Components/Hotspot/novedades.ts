@@ -6,7 +6,7 @@
  *   2. VERSION_DEL_AVISO: la versión de la que habla el aviso. Es su «clave»: a cada persona le sale una sola vez por
  *      cada valor distinto (se apunta en su navegador). Lo normal es que sea la misma que VERSION; si una versión no
  *      tiene nada que contar, se deja la anterior y el aviso no vuelve a salir.
- *   3. TITULO, DESTACADAS y NOVEDADES: el texto del aviso. Lo destacado, dos o tres cosas con su icono; lo demás, frases
+ *   3. TITULO, DESTACADAS y NOVEDADES: el texto del aviso. Lo destacado, de dos a cuatro cosas con su icono; lo demás, frases
  *      cortas, una por línea.
  *   4. HISTORICO: al sacar una versión nueva, lo que eran FECHA y NOVEDADES de la anterior se pasa aquí, ARRIBA del todo
  *      (de la más nueva a la más vieja). El aviso lo enseña debajo, plegado, versión por versión.
@@ -33,15 +33,15 @@ export type Destacada = { icono: NombreDeIcono; titulo: string; texto: string };
 export const peticionDeNovedades = writable(0);
 export const abrirNovedades = (): void => peticionDeNovedades.update((n) => n + 1);
 
-export const VERSION = "v0.6.0";
+export const VERSION = "v0.7.0";
 
 /** La versión de la que habla el aviso de bienvenida (ver arriba). */
-export const VERSION_DEL_AVISO = "v0.6.0";
+export const VERSION_DEL_AVISO = "v0.7.0";
 
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "Nueva oficina y nuevos muñecos";
+export const TITULO = "Nueva oficina, nuevos muñecos y nueva interfaz";
 
 export const DESTACADAS: Destacada[] = [
     {
@@ -51,8 +51,13 @@ export const DESTACADAS: Destacada[] = [
     },
     {
         icono: "nuevo",
-        titulo: "Rediseño completo de la oficina",
-        texto: "Todas las salas y el mobiliario se han dibujado de nuevo, con el doble de detalle.",
+        titulo: "Rediseño de la oficina, la calle y la terraza",
+        texto: "Todo se ha dibujado de nuevo, con el doble de detalle y la luz de cada hora del día.",
+    },
+    {
+        icono: "tareas",
+        titulo: "Nueva interfaz en todas las pantallas",
+        texto: "Tablón, pizarras, música y portada comparten el mismo diseño, en el ordenador y en el móvil.",
     },
     {
         icono: "baila",
@@ -62,12 +67,10 @@ export const DESTACADAS: Destacada[] = [
 ];
 
 export const NOVEDADES: Novedad[] = [
-    "Los muñecos anteriores se han adaptado automáticamente al nuevo estilo.",
-    "El editor permite guardar varios looks y recuperarlos en cualquier momento.",
-    "La iluminación de la oficina cambia a lo largo del día.",
-    "El estudio incorpora una pista de baile iluminada.",
-    "Bombo, la Jefa de Producción y Don Balance se han rediseñado en el mismo estilo.",
-    "La distribución se mantiene: salas, asientos y objetos siguen en su sitio.",
+    "El tablón y el resto de pantallas muestran la cara del muñeco de cada persona.",
+    "Nuevas pantallas de carga y de acceso, con el rótulo de HOT SPOT S.L. y Bombo.",
+    "Las pantallas enlazan directamente con Administración.",
+    "Don Balance aparece con su aspecto actual en el chat.",
 ];
 
 /** Lo que pone encima del histórico. */
@@ -79,6 +82,22 @@ export const TITULO_DEL_HISTORICO = "Histórico de versiones"; // PROVISIONAL-v0
  * al final.
  */
 export const HISTORICO: VersionAnterior[] = [
+    {
+        version: "v0.6.0",
+        fecha: "1 ene 2027",
+        destacado: "Nueva oficina y nuevos muñecos",
+        novedades: [
+            "Editor de muñecos con cerca de 200 piezas y 62 colores. Disponible en «Más», «Mi muñeco».",
+            "Todas las salas y el mobiliario se han dibujado de nuevo, con el doble de detalle.",
+            "Movimientos propios para sentarse, bailar, saludar, aplaudir y beber.",
+            "Los muñecos anteriores se han adaptado automáticamente al nuevo estilo.",
+            "El editor permite guardar varios looks y recuperarlos en cualquier momento.",
+            "La iluminación de la oficina cambia a lo largo del día.",
+            "El estudio incorpora una pista de baile iluminada.",
+            "Bombo, la Jefa de Producción y Don Balance se han rediseñado en el mismo estilo.",
+            "La distribución se mantiene: salas, asientos y objetos siguen en su sitio.",
+        ],
+    },
     {
         version: "v0.5.1",
         fecha: "1 ene 2027",
