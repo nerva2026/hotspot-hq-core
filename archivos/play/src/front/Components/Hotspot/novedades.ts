@@ -41,29 +41,33 @@ export const VERSION_DEL_AVISO = "v0.6.0";
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "La oficina, de estreno";
+export const TITULO = "Oficina y muñecos de estreno";
 
 export const DESTACADAS: Destacada[] = [
     {
+        icono: "persona",
+        titulo: "Tu muñeco, a tu manera",
+        texto: "Pelo, ropa, gafas, gorros, tatuajes y los colores que quieras. Está en «Más».",
+    },
+    {
         icono: "nuevo",
-        titulo: "Todo dibujado de nuevo",
-        texto: "Cada sala, cada mueble y cada planta, con el doble de detalle y un aire más moderno.",
+        titulo: "Toda la oficina, dibujada de nuevo",
+        texto: "Cada sala y cada mueble, con el doble de detalle y un aire más moderno.",
     },
     {
         icono: "baila",
-        titulo: "Pista de luces en el estudio",
-        texto: "El suelo se enciende y cambia de color todo el rato.",
-    },
-    {
-        icono: "gato",
-        titulo: "Bombo también",
-        texto: "El mismo gato de siempre, mucho más guapo.",
+        titulo: "Ahora se baila de verdad",
+        texto: "Con pasos, y con pista de luces en el estudio.",
     },
 ];
 
 export const NOVEDADES: Novedad[] = [
+    "Tu muñeco de antes ya ha pasado al nuevo estilo. Cámbialo cuando quieras.",
+    "Puedes guardar tus looks favoritos y ponértelos de un toque.",
+    "Al saludar, aplaudir, beber o sentarse se mueve el muñeco entero.",
     "La luz cambia a lo largo del día: mañana fría, tarde naranja y noche violeta.",
     "Todo sigue en su sitio: las salas, los asientos y los objetos no se han movido.",
+    "Bombo, la Jefa de Producción y Don Balance también estrenan dibujo.",
 ];
 
 /** Lo que pone encima del histórico. */
