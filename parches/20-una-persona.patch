@@ -1,0 +1,111 @@
+diff --git a/play/src/pusher/controllers/IoSocketController.ts b/play/src/pusher/controllers/IoSocketController.ts
+index 290f4fb..da29a4d 100644
+--- a/play/src/pusher/controllers/IoSocketController.ts
++++ b/play/src/pusher/controllers/IoSocketController.ts
+@@ -533,6 +533,9 @@ export class IoSocketController {
+                 const socketData = socket.getUserData();
+                 debug("WebSocket connection established");
+ 
++                // HOT SPOT S.L. (parche 20): una persona, un solo muñeco
++                if (!socketManager.dejarUnSoloMuneco(socket)) return;
++
+                 await socketManager.handleConnectToRoom(socket);
+ 
+                 for (const loginMessage of socketData.loginMessages) {
+@@ -1193,6 +1196,7 @@ export class IoSocketController {
+                 });
+             },
+             close: (socket) => {
++                socketManager.olvidarConexion(socket);
+                 socketManager.cleanupSocket(socket);
+             },
+         });
+diff --git a/play/src/pusher/services/SocketManager.ts b/play/src/pusher/services/SocketManager.ts
+index e48c8e4..de4ec11 100644
+--- a/play/src/pusher/services/SocketManager.ts
++++ b/play/src/pusher/services/SocketManager.ts
+@@ -12,7 +12,6 @@ import type {
+     EmoteEventMessage,
+     ErrorApiData,
+     ErrorMessage,
+-    ErrorScreenMessage,
+     FilterType,
+     GetMemberAnswer,
+     GetMemberQuery,
+@@ -49,7 +48,7 @@ import type {
+     JoinRoomFrontMessage,
+     ServerToClientMessage,
+ } from "@workadventure/messages";
+-import { noUndefined } from "@workadventure/messages";
++import { ErrorScreenMessage, noUndefined } from "@workadventure/messages";
+ import * as Sentry from "@sentry/node";
+ import type { AxiosResponse } from "axios";
+ import axios, { isAxiosError } from "axios";
+@@ -76,6 +75,7 @@ import type { ShortMapDescription } from "./ShortMapDescription";
+ import { matrixProvider } from "./MatrixProvider";
+ import RecordingService from "./RecordingService";
+ import type { PusherWebSocket } from "./PusherWebSocket";
++import { UnaPersona } from "./HotspotUnaPersona";
+ 
+ const debug = Debug("socket");
+ 
+@@ -88,6 +88,8 @@ export class SocketManager implements ZoneEventListener {
+     // Rooms whose init() has not resolved yet, so concurrent getOrCreateRoom calls share one instance.
+     private creatingRooms: Map<string, Promise<PusherRoom>> = new Map<string, Promise<PusherRoom>>();
+     private spaces: Map<string, SpaceInterface> = new Map<string, SpaceInterface>();
++    // HOT SPOT S.L. (parche 20)
++    private readonly unaPersona = new UnaPersona();
+ 
+     constructor(private _spaceConnection = new SpaceConnection()) {
+         clientEventsEmitter.registerToClientJoin((clientUUid: string, roomId: string) => {
+@@ -275,6 +277,10 @@ export class SocketManager implements ZoneEventListener {
+                             this.refreshRoomData(refreshMessage.roomId, refreshMessage.versionNumber);
+                             break;
+                         }
++                        // HOT SPOT S.L. (parche 20): el aviso de «ya estás conectado» no hace falta, al otro muñeco ya se le ha sacado
++                        case "duplicateUserConnectedMessage": {
++                            return;
++                        }
+                         case "backConnectionCloseReasonMessage": {
+                             backConnectionCloseReason = message.message.backConnectionCloseReasonMessage.reason;
+                             return;
+@@ -577,6 +583,39 @@ export class SocketManager implements ZoneEventListener {
+         client.end(code, reason);
+     }
+ 
++    /**
++     * HOT SPOT S.L. (parche 20): manda la última página que ha abierto cada persona (ver HotspotUnaPersona.ts). A las demás se
++     * las lleva a la portada, que lo explica y deja volver a entrar. Devuelve false si la que sobra es esta.
++     */
++    public dejarUnSoloMuneco(client: PusherWebSocket): boolean {
++        const { pasa, otras, suyas } = this.unaPersona.llega(client);
++        if (!pasa) {
++            this.llevarALaPortada(client);
++            return false;
++        }
++        for (const otro of suyas) this.closeWebsocketConnection(otro, 1000, "Conexión anterior de la misma página");
++        for (const otro of otras) this.llevarALaPortada(otro);
++        return true;
++    }
++
++    public olvidarConexion(client: PusherWebSocket): void {
++        this.unaPersona.sale(client);
++    }
++
++    private llevarALaPortada(client: PusherWebSocket): void {
++        client.send({
++            message: {
++                $case: "errorScreenMessage",
++                errorScreenMessage: ErrorScreenMessage.fromPartial({
++                    type: "redirect",
++                    code: "OTRO_SITIO",
++                    urlToRedirect: "/?otro-sitio",
++                }),
++            },
++        });
++        this.closeWebsocketConnection(client, 1000, "Ha entrado desde otro sitio");
++    }
++
+     public cleanupSocket(client: PusherWebSocket): void {
+         if (client.isDisconnecting()) {
+             // Cleanup already called
