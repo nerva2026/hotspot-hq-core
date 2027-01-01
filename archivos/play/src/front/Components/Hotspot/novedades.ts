@@ -33,41 +33,39 @@ export type Destacada = { icono: NombreDeIcono; titulo: string; texto: string };
 export const peticionDeNovedades = writable(0);
 export const abrirNovedades = (): void => peticionDeNovedades.update((n) => n + 1);
 
-export const VERSION = "v0.6.0";
+export const VERSION = "v0.7.0";
 
 /** La versión de la que habla el aviso de bienvenida (ver arriba). */
-export const VERSION_DEL_AVISO = "v0.6.0";
+export const VERSION_DEL_AVISO = "v0.7.0";
 
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "Nueva oficina y nuevos muñecos";
+export const TITULO = "Nueva interfaz en toda la oficina";
 
 export const DESTACADAS: Destacada[] = [
     {
-        icono: "persona",
-        titulo: "Personalización de los muñecos",
-        texto: "Nuevo editor con cerca de 200 piezas y 62 colores. Disponible en «Más», «Mi muñeco».",
+        icono: "tareas",
+        titulo: "Tablón, pizarras y música renovados",
+        texto: "Todas las pantallas comparten el mismo diseño, en el ordenador y en el móvil.",
     },
     {
         icono: "nuevo",
-        titulo: "Rediseño completo de la oficina",
-        texto: "Todas las salas y el mobiliario se han dibujado de nuevo, con el doble de detalle.",
+        titulo: "Calle y terraza rediseñadas",
+        texto: "Dibujadas de nuevo, con la luz de cada hora del día.",
     },
     {
-        icono: "baila",
-        titulo: "Nuevas animaciones",
-        texto: "Movimientos propios para sentarse, bailar, saludar, aplaudir y beber.",
+        icono: "persona",
+        titulo: "Cada persona, con su muñeco",
+        texto: "El tablón y el resto de pantallas muestran la cara del muñeco de cada uno.",
     },
 ];
 
 export const NOVEDADES: Novedad[] = [
-    "Los muñecos anteriores se han adaptado automáticamente al nuevo estilo.",
-    "El editor permite guardar varios looks y recuperarlos en cualquier momento.",
-    "La iluminación de la oficina cambia a lo largo del día.",
-    "El estudio incorpora una pista de baile iluminada.",
-    "Bombo, la Jefa de Producción y Don Balance se han rediseñado en el mismo estilo.",
-    "La distribución se mantiene: salas, asientos y objetos siguen en su sitio.",
+    "Nuevas pantallas de carga y de acceso, con el rótulo de HOT SPOT S.L. y Bombo.",
+    "La portada muestra la calle según la hora.",
+    "Las pantallas enlazan directamente con Administración.",
+    "Don Balance aparece con su aspecto actual en el chat.",
 ];
 
 /** Lo que pone encima del histórico. */
@@ -79,6 +77,22 @@ export const TITULO_DEL_HISTORICO = "Histórico de versiones"; // PROVISIONAL-v0
  * al final.
  */
 export const HISTORICO: VersionAnterior[] = [
+    {
+        version: "v0.6.0",
+        fecha: "1 ene 2027",
+        destacado: "Nueva oficina y nuevos muñecos",
+        novedades: [
+            "Editor de muñecos con cerca de 200 piezas y 62 colores. Disponible en «Más», «Mi muñeco».",
+            "Todas las salas y el mobiliario se han dibujado de nuevo, con el doble de detalle.",
+            "Movimientos propios para sentarse, bailar, saludar, aplaudir y beber.",
+            "Los muñecos anteriores se han adaptado automáticamente al nuevo estilo.",
+            "El editor permite guardar varios looks y recuperarlos en cualquier momento.",
+            "La iluminación de la oficina cambia a lo largo del día.",
+            "El estudio incorpora una pista de baile iluminada.",
+            "Bombo, la Jefa de Producción y Don Balance se han rediseñado en el mismo estilo.",
+            "La distribución se mantiene: salas, asientos y objetos siguen en su sitio.",
+        ],
+    },
     {
         version: "v0.5.1",
         fecha: "1 ene 2027",

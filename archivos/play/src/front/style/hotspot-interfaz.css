@@ -248,9 +248,211 @@ h3 {
 #main-layout:has(.con-panel) .hs-avisos {
     display: none;
 }
+/* ---------- las pantallas de entrada: carga, nombre, cámara, instalar y errores (parche 18) ----------
+   El fondo, las letras y la barra, en index.html; aquí, lo que va encima: una tarjeta de marfil. */
+.hs-pantalla {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    padding: 24px 16px;
+}
+.hs-tarjeta {
+    border-radius: 22px;
+    background: var(--hsi-marfil);
+    box-shadow: var(--hsi-sombra);
+    color: var(--hsi-tinta);
+    font-family: var(--hsi-letra) !important;
+}
+.hs-pantalla > .hs-tarjeta {
+    display: flex;
+    width: min(380px, 100%);
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+}
+.hs-tarjeta h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+.hs-tarjeta p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.45;
+}
+.hs-tarjeta label {
+    font-size: 17px;
+    font-weight: 600;
+}
+.hs-tarjeta input[type="text"] {
+    height: 52px;
+    margin: 0;
+    padding: 0 16px;
+    border: 1.5px solid rgba(26, 26, 26, 0.16);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--hsi-tinta);
+    font-size: 18px;
+    text-align: center;
+}
+.hs-tarjeta input[type="text"]:focus {
+    border-color: var(--hsi-naranja);
+    box-shadow: none;
+    outline: 1.5px solid var(--hsi-naranja) !important;
+    outline-offset: 0;
+}
+.hs-tarjeta input.mal {
+    border-color: #c0392b;
+}
+.hs-tarjeta .hs-mal {
+    color: #a8281c;
+    font-size: 14px;
+}
+.hs-tarjeta .hs-detalle,
+.hs-tarjeta .code,
+.hs-tarjeta .terms-and-conditions {
+    color: var(--hsi-gris);
+    font-size: 14px;
+}
+.hs-tarjeta .terms-and-conditions a {
+    color: var(--hsi-granate);
+}
+.hs-boton,
+.hs-tarjeta .btn,
+.enableCameraScene .btn {
+    min-height: 50px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--hsi-granate);
+    color: #fff;
+    cursor: pointer;
+    font: 600 17px var(--hsi-letra);
+}
+.hs-boton:hover,
+.hs-tarjeta .btn:hover,
+.enableCameraScene .btn:hover {
+    background: #850f0f;
+}
+.hs-boton:disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+.hs-boton.claro {
+    background: rgba(26, 26, 26, 0.07);
+    color: var(--hsi-tinta);
+}
+.hs-esperando {
+    width: 26px;
+    height: 26px;
+    margin: 4px auto 0;
+    border: 3px solid rgba(26, 26, 26, 0.14);
+    border-top-color: var(--hsi-naranja);
+    border-radius: 50%;
+    animation: hs-gira 0.9s linear infinite;
+}
+@keyframes hs-gira {
+    to {
+        transform: rotate(1turn);
+    }
+}
+/* Instalar la oficina */
 .pwa-install-screen {
     font-family: var(--hsi-letra) !important;
 }
+.pwa-install-screen .hs-tarjeta [class*="text-white"] {
+    color: var(--hsi-tinta) !important;
+}
+.pwa-install-screen .hs-tarjeta li > span {
+    color: var(--hsi-granate) !important;
+}
+.pwa-install-screen .hs-tarjeta [class*="bg-white/5"] {
+    border-radius: 14px;
+    background: #ece7d6;
+    box-shadow: none;
+}
+.pwa-install-screen .hs-tarjeta [class*="bg-white/25"] {
+    background: rgba(26, 26, 26, 0.22);
+}
+.pwa-install-screen .hs-tarjeta .bg-secondary {
+    background: var(--hsi-granate);
+}
+.pwa-install-screen .btn.hs-claro {
+    background: rgba(26, 26, 26, 0.07);
+}
+.pwa-install-screen .btn.hs-claro * {
+    color: var(--hsi-tinta);
+}
+.pwa-install-screen .hs-entrada-letras img {
+    width: 150px;
+}
+@media (min-aspect-ratio: 1/1) {
+    .pwa-install-screen .hs-entrada-letras img {
+        width: 376px;
+    }
+}
+/* La cámara y el micrófono */
+.enableCameraScene h2 {
+    font-size: 24px;
+    font-weight: 700;
+}
+.enableCameraScene > section > div > div.flex > div[class*="bg-white/10"] {
+    border-radius: 22px;
+    background: var(--hsi-marfil);
+    box-shadow: var(--hsi-sombra);
+    color: var(--hsi-tinta);
+}
+@media (min-width: 1024px) {
+    .enableCameraScene > section > div > div.flex {
+        max-width: 1160px;
+        flex-wrap: nowrap;
+    }
+    .enableCameraScene > section > div > div.flex > div[class*="bg-white/10"] {
+        min-width: 0;
+        min-height: 0;
+        flex: 1 1 0;
+    }
+}
+.enableCameraScene [class*="cursor-pointer"][class*="overflow-hidden"] {
+    border: 1.5px solid rgba(26, 26, 26, 0.14);
+    border-radius: 14px;
+    margin-bottom: 8px;
+    background: transparent;
+    color: var(--hsi-tinta);
+}
+.enableCameraScene [class*="cursor-pointer"][class*="overflow-hidden"][class*="bg-white text"] {
+    background: #fff;
+}
+.enableCameraScene .rounded-full.border-white {
+    border-color: rgba(26, 26, 26, 0.3);
+}
+.enableCameraScene .rounded-full.bg-secondary {
+    border-color: var(--hsi-granate);
+    background: var(--hsi-granate);
+}
+.enableCameraScene .btn:not([type="submit"]) {
+    min-height: 40px;
+    padding: 0 14px;
+    background: rgba(26, 26, 26, 0.07);
+    font-size: 15px;
+}
+.enableCameraScene .btn:not([type="submit"]) * {
+    color: var(--hsi-tinta) !important;
+}
+.enableCameraScene .fixed.bottom-0 {
+    border: 0;
+    background: linear-gradient(transparent, rgba(25, 17, 39, 0.9) 45%) !important;
+}
+
 /* ---------- las pantallas de WorkAdventure ---------- */
 [class*="backdrop-blur"][class*="bg-contrast"] {
     background-color: hsl(var(--contrast));
