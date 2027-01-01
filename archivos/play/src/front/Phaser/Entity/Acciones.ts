@@ -1,5 +1,7 @@
 import * as Phaser from "phaser";
 import { PositionMessage_Direction } from "@workadventure/messages";
+import type { PosturaDeMuneco } from "../../../common/Hotspot/munecos";
+import { ALTO_MUNECO, ANCHO_MUNECO, fotogramaDe, MANOS, ORIGEN_Y } from "../../../common/Hotspot/munecos";
 import { PlayerAnimationTypes } from "../Player/Animation";
 import type { Character } from "./Character";
 
@@ -20,11 +22,10 @@ import type { Character } from "./Character";
  *   serie; "aplaudir", de pie, de frente, con un botecito y las palmas de serie.
  * - «lleva»: lo que tiene en la mano ("lata", "cafe", "agua", "cana", "snack" o "disco"), o nada.
  *
- * Sentado no es el muñeco de pie un poco más bajo: a sus dibujos se les recortan las piernas (setCrop: se ven la
- * cabeza, el tronco y el arranque del pantalón), bajan lo recortado para quedar apoyados donde estaban los pies y
- * delante se les ponen unas piernas de sentado (de frente, abiertas hacia delante; de lado, estiradas hacia ese lado;
- * de espaldas, solo la base), del color de su pantalón. Al dejar de estar sentado (andar, otra postura, nada) el
- * recorte se quita siempre.
+ * Cada postura es un dibujo suyo, hecho para ella (v0.6.0: la hoja de cada muñeco trae las sentadas, los pasos de baile, el
+ * brazo que saluda…; ver common/Hotspot/munecos.ts). Aquí se elige cuál toca en cada momento, hacia dónde mira y qué va por
+ * encima: lo que lleva en la mano, los dibujitos que suben y los destellos de las palmas. Un muñeco que no es de la casa (el gris
+ * de WorkAdventure, si fallara la textura) no tiene esos dibujos: se queda de pie, con sus dibujitos.
  *
  * Quien deja de estar sentado SIN andar (se levanta con la X, o pasa a otra postura) se queda de pie mirando hacia
  * donde miraba el asiento, hasta que ande o gire: sin esto, quien había llegado al sofá andando hacia arriba se
@@ -60,22 +61,23 @@ const CARAS = new Map([
 ]);
 
 const TIEMPO = 500; // ms por tiempo (120 pulsos por minuto)
-const TIEMPOS_POR_LADO = 2; // cada cuántos tiempos cambia de lado al bailar
-const REBOTE = 4; // píxeles del dibujo que sube en cada bote al bailar (se amplían con la escala del muñeco)
-const PALMADA = 2; // lo que sube en cada palmada al aplaudir
-// Sentado: del fotograma de 32×32 solo se ven las filas de arriba (la cabeza, el tronco y el arranque del pantalón);
-// lo demás se recorta y el cuerpo baja lo recortado, para que quede apoyado donde estaban los pies. Delante van las
-// piernas (PIERNAS). En todos los muñecos de la casa el tronco llega hasta la fila 25, el pantalón son las filas 26 a 28
-// y los zapatos, la 29 y la 30 (todos del mismo color), con el contorno en la 31.
-const LADO_FOTOGRAMA = 32;
-const FILAS_SENTADO = 28; // filas del fotograma que se ven sentado (de la 0 a la 27)
-const SENTADO = 4; // píxeles del dibujo que baja al sentarse: las filas recortadas (de la 28 a la 31)
 const SUBEN = 3; // dibujitos a la vez sobre la cabeza: sale uno por tiempo y cada uno dura SUBEN tiempos
 const SUBIDA = 36; // píxeles que sube un dibujito mientras vive
 const LADOS = [-14, 14, -8, 18, -18, 8]; // por dónde sale cada dibujito, a un lado y a otro (se van alternando)
 
+/** El baile, a dos pasos por tiempo: la postura y si va del revés (para tirar hacia el otro lado). Ocho pasos y vuelta. */
+const BAILE: [PosturaDeMuneco, boolean][] = [
+    ["baila1-d", false],
+    ["baila0-d", false],
+    ["baila1-d", false],
+    ["baila0-d", true],
+    ["baila1-d", false],
+    ["baila2-d", false],
+    ["baila3-d", false],
+    ["baila2-d", false],
+];
+
 const TINTA = "#1c1715";
-const PIXEL = 2; // cada punto de un dibujo es un cuadrado de 2×2, como los del muñeco
 
 type Dibujo = { forma: string[]; colores: Record<string, string> };
 
@@ -83,14 +85,35 @@ type Dibujo = { forma: string[]; colores: Record<string, string> };
 const NARANJA = "#e0562a";
 const AMARILLO = "#ffd84a";
 const CREMA = "#f3e6d8";
-const CORCHEA = ["..XX.", "..X.X", "..X..", "..X..", "XXX..", "XXX..", ".X..."];
-const DOS_CORCHEAS = ["..XXXXX", "..XXXXX", "..X...X", "..X...X", "XXX.XXX", "XXX.XXX", ".X...X."];
-const GOTA = ["..X..", ".XXX.", "XXhXX", "XXXXX", ".XXX."];
-const NUBE = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX."];
-const BURBUJA = [".XX.", "XhhX", "XhhX", ".XX."];
-const ZETA = ["XXXX", "..X.", ".X..", "XXXX"];
-const CORAZON = [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."];
-const CHISPA = ["..X..", "..X..", "XXhXX", "..X..", "..X.."];
+const CORCHEA = [
+    "...XX..",
+    "...XXX.",
+    "...X.XX",
+    "...X..X",
+    "...X..X",
+    "...X...",
+    ".XXX...",
+    "XXXX...",
+    "XXXX...",
+    ".XX....",
+];
+const DOS_CORCHEAS = [
+    "..XXXXXXXX",
+    "..XXXXXXXX",
+    "..X......X",
+    "..X......X",
+    "..X......X",
+    ".XX.....XX",
+    "XXX....XXX",
+    "XXX....XXX",
+    ".X......X.",
+];
+const GOTA = ["...X...", "...X...", "..XXX..", "..XXX..", ".XXXXX.", ".XhXXX.", ".XhXXX.", ".XXhXX.", "..XXX.."];
+const NUBE = ["....XXX....", ".XXXXXXX...", "XXhhXXXXXX.", "XhXXXXXXXXX", "XXXXXXXXXXX", ".XXXX.XXXX."];
+const BURBUJA = [".XXXX.", "XhhhhX", "XhwhhX", "XhhhhX", "XhhhhX", ".XXXX."];
+const ZETA = ["XXXXXX", "XXXXXX", "...XX.", "..XX..", ".XX...", "XXXXXX", "XXXXXX"];
+const CORAZON = [".XX.XX.", "XhhXXXX", "XhXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
+const CHISPA = ["...X...", "...X...", "..XhX..", "XXhhhXX", "..XhX..", "...X...", "...X..."];
 
 /** Lo que sube sobre la cabeza con cada efecto: una lista de dibujos que se van alternando. */
 const EFECTOS: Record<string, Dibujo[]> = {
@@ -102,17 +125,17 @@ const EFECTOS: Record<string, Dibujo[]> = {
     ],
     gotas: [{ forma: GOTA, colores: { X: "#6fc3f5", h: "#d9f1ff" } }],
     nube: [
-        { forma: NUBE, colores: { X: "#b89a7a" } },
-        { forma: NUBE, colores: { X: "#d2bda3" } },
+        { forma: NUBE, colores: { X: "#b89a7a", h: "#d8c2a6" } },
+        { forma: NUBE, colores: { X: "#d2bda3", h: "#eadcc8" } },
     ],
     burbujas: [
-        { forma: BURBUJA, colores: { X: "#8fd4ff", h: "#eaf8ff" } },
-        { forma: BURBUJA, colores: { X: "#bfe9ff", h: "#ffffff" } },
+        { forma: BURBUJA, colores: { X: "#8fd4ff", h: "#d4f0ff", w: "#ffffff" } },
+        { forma: BURBUJA, colores: { X: "#bfe9ff", h: "#eaf8ff", w: "#ffffff" } },
     ],
     zetas: [{ forma: ZETA, colores: { X: "#8fb8d8" } }],
     corazones: [
-        { forma: CORAZON, colores: { X: "#e8467c" } },
-        { forma: CORAZON, colores: { X: NARANJA } },
+        { forma: CORAZON, colores: { X: "#e8467c", h: "#ffb3cb" } },
+        { forma: CORAZON, colores: { X: NARANJA, h: "#ffc2a3" } },
     ],
     chispas: [
         { forma: CHISPA, colores: { X: AMARILLO, h: "#ffffff" } },
@@ -120,64 +143,48 @@ const EFECTOS: Record<string, Dibujo[]> = {
     ],
 };
 
-/** La mano que saluda (se balancea junto a la cabeza). */
+/** La mano que saluda, para quien está sentado de lado o de espaldas: no hay dibujo suyo con el brazo en alto. */
 const MANO: Dibujo = {
-    forma: ["..X.X.X.", "..X.X.X.", "X.X.X.X.", "X.XXXXX.", "XXXXXXX.", ".XXXXXX.", "..XXXX..", "..XXXX.."],
-    colores: { X: AMARILLO },
+    forma: ["...X.X..", ".X.X.X.X", ".X.X.X.X", ".XXXXXXX", "XXXXXXXX", "XXXXXXXh", ".XXXXXh.", "..XXXX.."],
+    colores: { X: AMARILLO, h: "#e0a52a" },
 };
+/** El destello de cada palmada, a los lados del pecho. */
+const DESTELLO: Dibujo = { forma: ["..X..", "..X..", "XXXXX", "..X..", "..X.."], colores: { X: "#ffffff" } };
+const DESTELLO_X = 15;
+const DESTELLO_Y = -4;
 
-/** Las palmas del aplauso: dos manos pequeñas delante del pecho, que se juntan y se separan, y el destello al chocar. */
-const PALMA: Dibujo = { forma: [".XX.", "XXXX", "XXXX", ".XX."], colores: { X: AMARILLO } };
-const DESTELLO: Dibujo = { forma: [".X.", "XXX", ".X."], colores: { X: "#ffffff" } };
-const PALMAS_Y = 4; // la altura de las manos (su borde de abajo), en píxeles desde el centro del muñeco: en el pecho
-const PALMAS_JUNTAS = 4; // lo que se aparta cada mano del centro cuando están juntas, en píxeles
-const PALMAS_ABREN = 5; // y lo que se separa cada una de más al abrirse
-const DESTELLO_X = 14; // dónde saltan los destellos: a los lados, a la altura de los hombros
-const DESTELLO_Y = -6;
-
-type Piernas = { forma: string[]; x: number; y: number };
-
-/**
- * Las piernas de quien está sentado, que se pintan delante del cuerpo recortado. «P» es el color del pantalón del
- * muñeco (se lee de su dibujo) y «Z», el de los zapatos. «x» e «y» dicen dónde va el dibujo (su borde de abajo, por
- * el centro), en píxeles desde el centro del muñeco.
- *   de frente:   las dos piernas abiertas hacia delante, con los zapatos en la punta;
- *   de lado:     una banda desde la espalda hasta el pie, que asoma hacia ese lado con la punta hacia arriba;
- *   de espaldas: solo la base (las piernas quedan detrás del cuerpo).
- */
-const ZAPATO = "#15100d"; // el color de los zapatos de todos los muñecos de la casa
-const PANTALON = "#2a2420"; // el del pantalón, si no se puede leer el del muñeco
-const PANTALON_X = 15; // el punto del fotograma «quieto, de frente» (el número 1) del que se lee el color del pantalón
-const PANTALON_Y = 27;
-const FOTOGRAMA_DE_FRENTE = 1;
-const PIERNAS: Record<string, Piernas> = {
-    down: { forma: ["PPPP..PPPP", "ZZZ....ZZZ"], x: 0, y: 20 },
-    left: { forma: ["Z........", "ZPPPPPPPP", "ZPPPPPPPP"], x: -5, y: 18 },
-    right: { forma: ["........Z", "PPPPPPPPZ", "PPPPPPPPZ"], x: 5, y: 18 },
-    up: { forma: ["PPPPPPPP"], x: 0, y: 18 },
-};
-
-/**
- * Lo que se le pide al gestor de texturas para leer un punto de una textura. Se pide así, sin dar por hecho que esta
- * versión de Phaser lo tenga: si no lo tiene, las piernas salen con el color de pantalón por defecto.
- */
-type LectorDePuntos = {
-    getPixel?: (
-        x: number,
-        y: number,
-        key: string,
-        frame?: string | number,
-    ) => { red: number; green: number; blue: number; alpha: number } | null;
-};
-
-/** Lo que se puede llevar en la mano. */
-const OBJETOS: Record<string, Dibujo> = {
-    lata: { forma: ["gggg", "oooo", "occo", "occo", "oooo", "oooo"], colores: { g: "#bdb7ae", o: NARANJA, c: CREMA } },
-    cafe: { forma: ["wwww.", "wmmww", "wwwww", "wwww.", ".ww.."], colores: { w: "#ffffff", m: "#6b3f24" } },
-    agua: { forma: [".gg.", "bbbb", "bhbb", "bhbb", "bbbb", "bbbb"], colores: { g: "#e2ddd6", b: "#8fd4ff", h: "#d9f1ff" } },
-    cana: { forma: ["wwww", "yyyy", "yhyy", "yhyy", ".yy."], colores: { w: "#ffffff", y: "#ffb03c", h: AMARILLO } },
-    snack: { forma: ["yyyyy", "yrrry", "yrcry", "yrrry", "yyyyy"], colores: { y: AMARILLO, r: NARANJA, c: CREMA } },
-    disco: { forma: [".kkk.", "kkkkk", "kkokk", "kkkkk", ".kkk."], colores: { k: "#2a2530", o: NARANJA } },
+/** Lo que se puede llevar en la mano. «agarre» es por dónde se coge: a cuántos puntos de su borde de abajo queda la mano. */
+const OBJETOS: Record<string, Dibujo & { agarre: number }> = {
+    lata: {
+        forma: [".ggg.", "gwggG", "ohooO", "ohcoO", "occcO", "ohcoO", "ohooO", ".GGG."],
+        colores: { g: "#d9d6de", w: "#ffffff", G: "#9a97a6", o: "#ff5900", h: "#ff9a5c", O: "#b83c10", c: CREMA },
+        agarre: 3,
+    },
+    cafe: {
+        forma: ["wwwwww..", "wmmmmwww", "wwwwwW.w", "whwwwW.w", "whwwwWww", "wwwwwW..", ".WWWW..."],
+        colores: { w: "#f4f0ea", h: "#ffffff", W: "#bdb4c4", m: "#6b3f24" },
+        agarre: 3,
+    },
+    agua: {
+        forma: [".aa.", ".aa.", "bbbB", "bhbB", "bhbB", "cccC", "cccC", "bhbB", "bbbB"],
+        colores: { a: "#2f6fd8", b: "#9adcff", h: "#e8f9ff", B: "#5fa8d8", c: "#ffffff", C: "#c9d6e8" },
+        agarre: 4,
+    },
+    cana: {
+        forma: [".www..", "wwwwww", "wwwwwW", "yhyyyY", "yhyyyY", "yhyyyY", "yhyyyY", ".yyyY."],
+        colores: { w: "#fffaf0", W: "#e0d4c0", y: "#f5a81c", h: "#ffe08a", Y: "#c97a10" },
+        agarre: 3,
+    },
+    snack: {
+        forma: ["r.rr.r.", "rrrrrrR", "rhyyyrR", "ryyyyrR", "rycyyrR", "ryyccrR", "rrrrrrR", "r.rr.r."],
+        colores: { r: "#d02f2f", R: "#8f1f2a", h: "#fff2b0", y: "#ffd23c", c: "#e08a1c" },
+        agarre: 4,
+    },
+    disco: {
+        forma: ["ooooook..", "oooooookk.", "ooccooOkkk", "occccoOkKk", "ooccooOkkk", "ooooooOkk.", "OOOOOOk..."],
+        colores: { o: "#ff5900", O: "#b83c10", c: CREMA, k: "#25222c", K: "#82808c" },
+        agarre: 3,
+    },
 };
 
 /** Dibuja (una sola vez por juego) un dibujo como textura y devuelve su clave. */
@@ -186,7 +193,7 @@ function textura(escena: Phaser.Scene, clave: string, dibujo: Dibujo): string {
     const forma = dibujo.forma;
     const ancho = Math.max(...forma.map((fila) => fila.length)) + 2; // un punto de margen para el contorno
     const alto = forma.length + 2;
-    const lienzo = escena.textures.createCanvas(clave, ancho * PIXEL, alto * PIXEL);
+    const lienzo = escena.textures.createCanvas(clave, ancho, alto);
     if (!lienzo) return clave;
     const punto = (x: number, y: number): string => {
         if (y < 1 || y > forma.length) return ".";
@@ -200,19 +207,12 @@ function textura(escena: Phaser.Scene, clave: string, dibujo: Dibujo): string {
             const tocaForma = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => punto(x + dx, y + dy) !== "."));
             if (!tocaForma) continue;
             pincel.fillStyle = propio === "." ? TINTA : (dibujo.colores[propio] ?? TINTA);
-            pincel.fillRect(x * PIXEL, y * PIXEL, PIXEL, PIXEL);
+            pincel.fillRect(x, y, 1, 1);
         }
     }
     lienzo.refresh();
     lienzo.setFilter(Phaser.Textures.FilterMode.NEAREST);
     return clave;
-}
-
-/** Un valor de color (de 0 a 255) con dos cifras hexadecimales. */
-function dosCifras(valor: number): string {
-    return Math.max(0, Math.min(255, Math.round(valor)))
-        .toString(16)
-        .padStart(2, "0");
 }
 
 const GESTOS = new Set(["mano", "palmas"]); // los efectos que son un gesto (no suben sobre la cabeza)
@@ -251,23 +251,16 @@ export class Acciones {
     private objeto: string | null = null; // lo que lleva en la mano («lleva»), ya comprobado
     private ultimaDireccion = PositionMessage_Direction.DOWN;
     private ultimoMoviendo = false;
-    private desplazado = false; // si los dibujos están ahora movidos de su sitio (sentado o botando)
-    private bajado = 0; // lo que están bajados ahora (píxeles del dibujo; negativo, subidos): los gestos van con ellos
-    private recortado = false; // si los dibujos tienen ahora las piernas recortadas (sentado)
     private cara = "down"; // hacia dónde mira ahora el dibujo ("up", "down", "left" o "right")
     // Hacia dónde miraba el asiento del que se ha levantado sin andar ("up", "down", "left" o "right"): mientras no ande
     // ni gire, de pie mira hacia ahí. Si no viene de estar sentado (o ya ha andado), nada.
     private dePie: string | null = null;
     private animando = false; // si hay algo que se mueve solo (baile, saludo, efecto…) y por tanto se escucha cada fotograma
-    private lado = ""; // hacia dónde mira ahora al bailar
     private inicio = 0; // cuándo empezó lo de ahora (ms): los dibujitos que habrían salido antes no se enseñan
     private cabeza = 0; // altura (dentro del muñeco) de la que salen los dibujitos: justo encima de su nombre
     private suben: Phaser.GameObjects.Image[] = [];
-    private mano: Phaser.GameObjects.Image | null = null; // la mano que saluda
-    private palmas: Phaser.GameObjects.Image[] = []; // las dos manos del aplauso
-    private destellos: Phaser.GameObjects.Image[] = []; // y los dos destellos de cuando chocan
-    private piernas: Phaser.GameObjects.Image | null = null; // las piernas de sentado (desde la primera vez que se sienta)
-    private pantalon: string | null = null; // el color del pantalón del muñeco (se lee la primera vez que se sienta)
+    private mano: Phaser.GameObjects.Image | null = null; // la mano que saluda (sentado de lado o de espaldas)
+    private destellos: Phaser.GameObjects.Image[] = []; // los dos destellos de las palmas
     private enLaMano: Phaser.GameObjects.Image | null = null;
 
     constructor(private readonly personaje: Character) {}
@@ -319,186 +312,120 @@ export class Acciones {
         this.ultimaDireccion = direccion;
         this.ultimoMoviendo = moviendo;
         const postura = moviendo ? null : this.postura;
-        const sentado = postura !== null && postura.nombre === "sentado" && postura.mira !== undefined;
-        let propia = false; // si la postura la dibuja esta clase (y no Character)
+        const nombre = postura?.nombre;
+        const deFrente = nombre === "saludar" || nombre === "aplaudir" || nombre === "bailar";
 
-        // Hacia dónde mira el dibujo ahora: el asiento, de frente al saludar o aplaudir, o hacia donde iba (recién
+        // Hacia dónde mira el dibujo ahora: el asiento, de frente al saludar, aplaudir o bailar, o hacia donde iba (recién
         // levantado de un asiento sin haber andado, hacia donde miraba el asiento)
-        const miraDePie: string = this.dePie ?? CARAS.get(direccion) ?? "down";
-        const cara =
-            sentado && postura?.mira
-                ? postura.mira
-                : postura?.nombre === "saludar" || postura?.nombre === "aplaudir"
-                  ? "down"
-                  : miraDePie;
-        this.cara = cara;
+        this.cara = postura?.mira ?? (deFrente ? "down" : (this.dePie ?? CARAS.get(direccion) ?? "down"));
 
-        // Lo primero, siempre: las piernas recortadas y las de sentado solo se quedan si AHORA está sentado. De pie,
-        // andando, bailando o sin hacer nada, el dibujo va entero (venga de la postura que venga).
-        this.recortar(sentado);
-        this.ponerPiernas(sentado ? cara : null);
-
-        if (!postura) {
-            this.parar();
-            this.mover(0);
-            // Recién levantado de un asiento, sin haber andado: quieto, mirando hacia donde miraba el asiento (lo
-            // dibuja esta clase, porque Character lo pondría mirando hacia donde andaba al llegar)
-            if (!moviendo && this.dePie !== null) {
-                this.mirar(cara);
-                propia = true;
-            }
-        } else {
-            if (sentado) {
-                this.mirar(cara);
-                this.mover(SENTADO);
-                propia = true;
-            } else {
-                // De pie. Si venía de estar sentado, los dibujos seguían bajados (saludaba «agachado»): a su sitio.
-                // El baile y el aplauso los vuelven a mover en cada fotograma (alActualizar), solo mientras no se
-                // estén moviendo ya, para no cortar un bote a medias.
-                if (!this.animando) this.mover(0);
-                if (postura.nombre === "saludar" || postura.nombre === "aplaudir") {
-                    this.mirar("down");
-                    propia = true;
-                } else if (postura.nombre === "bailar") {
-                    propia = true;
-                } else if (this.dePie !== null) {
-                    // Las demás posturas de pie (beber, quieto con un efecto), recién levantado de un asiento
-                    this.mirar(cara);
-                    propia = true;
-                }
-            }
-            const seMueve = !sentado || postura.efecto !== undefined || postura.gesto !== undefined;
-            if (seMueve) this.empezar();
-            else this.parar();
+        const quietoSinMas = postura === null || (nombre === "quieto" && !this.objeto);
+        let propia = false; // si la postura la dibuja esta clase (y no Character)
+        if (!moviendo && (!quietoSinMas || this.objeto || this.dePie !== null)) {
+            if (quietoSinMas && !this.objeto) this.mirar(this.cara);
+            else this.posar();
+            propia = true;
         }
-        this.colocarObjeto(cara, postura?.nombre === "beber", sentado ? SENTADO : 0);
+        if (postura && (!postura.mira || postura.efecto !== undefined || postura.gesto !== undefined)) this.empezar();
+        else this.parar();
+        this.colocarObjeto(moviendo);
         this.personaje.scene.markDirty();
         return propia;
     }
 
-    /** Lo llama Character.destroy: deja de escuchar, deja los dibujos enteros y quita los que ha añadido. */
+    /** Lo llama Character.destroy: deja de escuchar y quita los dibujos que ha añadido. */
     public destruir(): void {
         this.parar();
-        this.recortar(false);
-        this.piernas?.destroy();
-        this.piernas = null;
         this.enLaMano?.destroy();
         this.enLaMano = null;
     }
 
-    /** Pone a los dibujos del muñeco quietos, mirando hacia ahí ("up", "down", "left" o "right"). */
+    /** Hacia dónde mira, como lo dicen los fotogramas: «d», «u» o «r» (a la izquierda es «r» del revés). */
+    private get lado(): "d" | "u" | "r" {
+        return this.cara === "down" ? "d" : this.cara === "up" ? "u" : "r";
+    }
+
+    /** Pone al muñeco quieto, mirando hacia ahí ("up", "down", "left" o "right"), con su animación de siempre. */
     private mirar(direccion: string): void {
         for (const [nombreTextura, sprite] of this.personaje.sprites) {
+            if (this.personaje.deLaCasa) sprite.setFlipX(direccion === "left");
             sprite.anims.play(`${nombreTextura}-${direccion}-${PlayerAnimationTypes.Idle}`, true);
         }
     }
 
-    /** Baja (o sube, si es negativo) los dibujos del muñeco; 0 los deja en su sitio. */
-    private mover(pixeles: number): void {
-        if (pixeles === 0 && !this.desplazado) return;
-        this.desplazado = pixeles !== 0;
-        this.bajado = pixeles;
+    /** Qué dibujo toca ahora mismo y si va del revés. */
+    private queDibujo(): [PosturaDeMuneco, boolean] {
+        const lado = this.lado;
+        const izquierda = this.cara === "left";
+        const postura = this.postura;
+        const medio = Math.floor((Date.now() / TIEMPO) * 2); // medios tiempos
+        const dos = (medio % 2) as 0 | 1;
+        if (!postura || postura.nombre === "quieto")
+            return [this.objeto ? `lleva-${lado}` : `quieto-${lado}`, izquierda];
+        if (postura.nombre === "sentado") {
+            if (lado === "d" && postura.gesto === "mano") return [`sientasal${dos}-d`, false];
+            if (lado === "d" && postura.gesto === "palmas") return [`sientapal${dos}-d`, false];
+            return [`sienta-${lado}`, izquierda];
+        }
+        if (postura.nombre === "saludar") return [`saluda${dos}-d`, false];
+        if (postura.nombre === "aplaudir") return [`palma${dos}-d`, false];
+        if (postura.nombre === "beber") {
+            // un trago por cada dos tiempos: sube el vaso y lo baja
+            const bebe = medio % 4 < 2 && lado !== "u";
+            return [bebe ? `bebe-${lado}` : `lleva-${lado}`, izquierda];
+        }
+        // bailando; con un gesto, un paso sí y otro no
+        if (postura.gesto === "mano" && dos === 1) return [`saluda${(Math.floor(medio / 2) % 2) as 0 | 1}-d`, false];
+        if (postura.gesto === "palmas") return [`palma${dos}-d`, false];
+        return BAILE[((medio % BAILE.length) + BAILE.length) % BAILE.length];
+    }
+
+    /** Pone el dibujo que toca (y devuelve cuál es). Un muñeco que no es de la casa se queda de pie, mirando hacia ahí. */
+    private posar(): [PosturaDeMuneco, boolean] {
+        const [postura, alReves] = this.queDibujo();
+        if (!this.personaje.deLaCasa) {
+            this.mirar(this.cara);
+            return [postura, alReves];
+        }
+        const fotograma = fotogramaDe(postura);
         for (const sprite of this.personaje.sprites.values()) {
-            sprite.y = Math.round(pixeles * sprite.scaleY);
+            sprite.anims.stop();
+            if (sprite.frame.name !== String(fotograma)) sprite.setFrame(fotograma);
+            sprite.setFlipX(alReves);
         }
+        return [postura, alReves];
     }
 
-    /**
-     * Recorta las piernas de los dibujos del muñeco (sentado: solo se ven las filas de arriba de cada fotograma) o los
-     * deja enteros. El recorte se mantiene aunque cambie el fotograma (al girarse) y no cambia ni el tamaño ni el
-     * sitio del dibujo.
-     */
-    private recortar(si: boolean): void {
-        if (si === this.recortado) return;
-        this.recortado = si;
-        for (const sprite of this.personaje.sprites.values()) {
-            if (si) sprite.setCrop(0, 0, LADO_FOTOGRAMA, FILAS_SENTADO);
-            else sprite.setCrop();
-        }
-    }
-
-    /**
-     * Las piernas de sentado, mirando hacia «cara» ("up", "down", "left" o "right"); con null, se esconden.
-     * Van encima de los dibujos del muñeco y debajo de todo lo demás que añade esta clase.
-     */
-    private ponerPiernas(cara: string | null): void {
-        const piernas = cara === null ? undefined : PIERNAS[cara];
-        if (cara === null || piernas === undefined) {
-            this.piernas?.setVisible(false);
-            return;
-        }
-        const escena = this.personaje.scene;
-        const pantalon = this.colorDelPantalon();
-        const clave = textura(escena, `hs-piernas-${cara}-${pantalon}`, {
-            forma: piernas.forma,
-            colores: { P: pantalon, Z: ZAPATO },
-        });
-        if (!this.piernas) {
-            // Lo que lleva en la mano tiene que quedar por encima de las piernas: si ya estaba puesto, se quita y
-            // colocarObjeto() lo vuelve a poner después (dentro del muñeco, lo último que se añade queda encima)
-            this.enLaMano?.destroy();
-            this.enLaMano = null;
-            this.piernas = new Phaser.GameObjects.Image(escena, 0, 0, clave).setOrigin(0.5, 1);
-            this.personaje.add(this.piernas);
-        } else if (this.piernas.texture.key !== clave) {
-            this.piernas.setTexture(clave);
-        }
-        this.piernas.setPosition(piernas.x, piernas.y);
-        this.piernas.setVisible(true);
-    }
-
-    /**
-     * El color del pantalón del muñeco ("#rrggbb"): el del punto (PANTALON_X, PANTALON_Y) de su fotograma «quieto, de
-     * frente», en el dibujo de más arriba que tenga algo ahí (un muñeco hecho de piezas lleva el pantalón en la ropa).
-     * Se lee una vez. Si no se puede leer, el de por defecto.
-     */
-    private colorDelPantalon(): string {
-        if (this.pantalon !== null) return this.pantalon;
-        let color = PANTALON;
-        try {
-            const lector = this.personaje.scene.textures as unknown as LectorDePuntos;
-            if (typeof lector.getPixel === "function") {
-                for (const nombreTextura of this.personaje.sprites.keys()) {
-                    const punto = lector.getPixel(PANTALON_X, PANTALON_Y, nombreTextura, FOTOGRAMA_DE_FRENTE);
-                    if (punto && punto.alpha > 0) color = `#${dosCifras(punto.red)}${dosCifras(punto.green)}${dosCifras(punto.blue)}`;
-                }
-            }
-        } catch (e) {
-            console.warn("No se ha podido leer el color del pantalón del muñeco", e);
-        }
-        this.pantalon = color;
-        return color;
-    }
-
-    /**
-     * Lo que lleva en la mano: a un lado del cuerpo, según hacia dónde mira; de espaldas no se ve.
-     * «cara» es hacia dónde mira el dibujo ahora ("up", "down", "left" o "right").
-     */
-    private colocarObjeto(cara: string, bebiendo: boolean, baja: number): void {
-        if (!this.objeto) {
+    /** Lo que lleva en la mano, donde está la mano; de espaldas no se ve. */
+    private colocarObjeto(moviendo: boolean): void {
+        const objeto = this.objeto ? OBJETOS[this.objeto] : undefined;
+        const lado = this.lado;
+        if (!objeto || lado === "u") {
             this.enLaMano?.setVisible(false);
             return;
         }
         const escena = this.personaje.scene;
-        const clave = textura(escena, `hs-objeto-${this.objeto}`, OBJETOS[this.objeto]);
+        const clave = textura(escena, `hs-objeto-${this.objeto}`, objeto);
         if (!this.enLaMano) {
             this.enLaMano = new Phaser.GameObjects.Image(escena, 0, 0, clave).setOrigin(0.5, 1);
             this.personaje.add(this.enLaMano);
         } else if (this.enLaMano.texture.key !== clave) {
             this.enLaMano.setTexture(clave);
         }
-        const x = bebiendo ? 3 : cara === "left" ? -11 : 11;
-        const y = (bebiendo ? -8 : 4) + baja * 2;
-        this.enLaMano.setPosition(x, y);
-        this.enLaMano.setVisible(cara !== "up");
+        // andando, a media altura: la mano va y viene, y el vaso no tiene por qué
+        const [postura, alReves]: [PosturaDeMuneco, boolean] = moviendo
+            ? [`quieto-${lado}`, this.cara === "left"]
+            : this.queDibujo();
+        const [x, y] = MANOS[postura] ?? MANOS[`lleva-${lado}`] ?? [32, 48];
+        const aparte = (x - ANCHO_MUNECO / 2) * (alReves ? -1 : 1);
+        this.enLaMano.setPosition(aparte, Math.round(y - ORIGEN_Y * ALTO_MUNECO + objeto.agarre + 1));
+        this.enLaMano.setVisible(true);
     }
 
     /** Empieza lo que se mueve solo (baile, saludo, aplauso, los gestos y los dibujitos que suben). */
     private empezar(): void {
         if (this.animando) return;
         this.animando = true;
-        this.lado = "";
         this.inicio = Date.now();
         const escena = this.personaje.scene;
         this.cabeza = this.personaje.playerNameOffsetY - 12;
@@ -506,24 +433,23 @@ export class Acciones {
         if (efecto) {
             const primera = textura(escena, this.claveEfecto(0), efecto[0]);
             for (let i = 0; i < SUBEN; i++) {
-                const dibujito = new Phaser.GameObjects.Image(escena, 0, 0, primera).setOrigin(0.5, 1).setVisible(false);
+                const dibujito = new Phaser.GameObjects.Image(escena, 0, 0, primera)
+                    .setOrigin(0.5, 1)
+                    .setVisible(false);
                 this.personaje.add(dibujito);
                 this.suben.push(dibujito);
             }
         }
-        if (this.postura?.gesto === "mano") {
+        const sinBrazo = this.postura?.nombre === "sentado" && this.cara !== "down";
+        if (this.postura?.gesto === "mano" && sinBrazo) {
             this.mano = new Phaser.GameObjects.Image(escena, 0, 0, textura(escena, "hs-mano", MANO)).setOrigin(0.5, 1);
             this.personaje.add(this.mano);
         } else if (this.postura?.gesto === "palmas") {
-            const palma = textura(escena, "hs-palma", PALMA);
             const destello = textura(escena, "hs-destello", DESTELLO);
             for (let i = 0; i < 2; i++) {
-                const mano = new Phaser.GameObjects.Image(escena, 0, 0, palma).setOrigin(0.5, 1).setVisible(false);
-                this.personaje.add(mano);
-                this.palmas.push(mano);
-            }
-            for (let i = 0; i < 2; i++) {
-                const chispa = new Phaser.GameObjects.Image(escena, 0, 0, destello).setOrigin(0.5, 1).setVisible(false);
+                const chispa = new Phaser.GameObjects.Image(escena, 0, 0, destello)
+                    .setOrigin(0.5, 0.5)
+                    .setVisible(false);
                 this.personaje.add(chispa);
                 this.destellos.push(chispa);
             }
@@ -541,11 +467,8 @@ export class Acciones {
         this.suben = [];
         this.mano?.destroy();
         this.mano = null;
-        this.palmas.forEach((mano) => mano.destroy());
-        this.palmas = [];
         this.destellos.forEach((chispa) => chispa.destroy());
         this.destellos = [];
-        if (this.postura?.nombre !== "sentado") this.mover(0);
         this.personaje.scene.markDirty();
     }
 
@@ -565,44 +488,20 @@ export class Acciones {
         const tiempos = ahora / TIEMPO;
         const n = Math.floor(tiempos);
 
-        if (postura.nombre === "bailar") {
-            // De un lado al otro cada pocos tiempos, y un bote por tiempo: llega al suelo justo en el tiempo
-            const lado = Math.floor(n / TIEMPOS_POR_LADO) % 2 === 0 ? "left" : "right";
-            if (lado !== this.lado) {
-                this.lado = lado;
-                this.mirar(lado);
-            }
-            this.mover(-REBOTE * Math.abs(Math.sin(Math.PI * (tiempos - n))));
-        } else if (postura.nombre === "aplaudir") {
-            // Dos palmadas por tiempo
-            this.mover(-PALMADA * Math.abs(Math.sin(Math.PI * 2 * (tiempos - n))));
-        } else if (postura.nombre === "beber" && this.enLaMano && this.objeto) {
-            // Un trago por cada dos tiempos: sube el vaso y lo baja
-            const sube = Math.max(0, Math.sin(Math.PI * (tiempos - n + (n % 2)) * 1));
-            this.enLaMano.setPosition(3, -8 - Math.round(3 * sube));
-        }
+        if (postura.nombre !== "quieto") this.posar();
+        if (postura.nombre === "beber") this.colocarObjeto(false);
 
-        // Los gestos van con el cuerpo: bajan con él al sentarse y botan con él al bailar o al aplaudir
-        const baja = Math.round(this.bajado * PIXEL);
         if (this.mano) {
             // La mano va y viene junto a la cabeza, dos veces por tiempo
-            this.mano.setPosition(15 + Math.round(3 * Math.sin(Math.PI * 4 * (tiempos - n))), this.cabeza + 26 + baja);
+            this.mano.setPosition(17 + Math.round(2 * Math.sin(Math.PI * 4 * tiempos)), this.cabeza + 30);
         }
-        if (this.palmas.length === 2 && this.destellos.length === 2) {
-            // Las palmas se juntan y se separan delante del pecho dos veces por tiempo; al chocar salta un destello
-            // a cada lado. De espaldas las manos no se ven: solo los destellos.
-            const abre = Math.abs(Math.sin(Math.PI * 2 * (tiempos - n))); // 0: juntas; 1: separadas del todo
-            const aparte = PALMAS_JUNTAS + Math.round(PALMAS_ABREN * abre);
-            const deEspaldas = postura.nombre !== "bailar" && this.cara === "up";
-            this.palmas[0].setPosition(-aparte, PALMAS_Y + baja);
-            this.palmas[1].setPosition(aparte, PALMAS_Y + baja);
-            this.palmas[0].setVisible(!deEspaldas);
-            this.palmas[1].setVisible(!deEspaldas);
-            this.destellos[0].setPosition(-DESTELLO_X, DESTELLO_Y + baja);
-            this.destellos[1].setPosition(DESTELLO_X, DESTELLO_Y + baja);
-            this.destellos[0].setVisible(abre < 0.5);
-            this.destellos[1].setVisible(abre < 0.5);
-        }
+        // Las palmas chocan en el segundo medio tiempo: entonces salta un destello a cada lado
+        const chocan = Math.floor(tiempos * 2) % 2 !== 0;
+        const baja = postura.nombre === "sentado" ? 3 : 0;
+        this.destellos.forEach((chispa, i) => {
+            chispa.setPosition(i === 0 ? -DESTELLO_X : DESTELLO_X, DESTELLO_Y + baja);
+            chispa.setVisible(chocan);
+        });
 
         // Dibujitos: el número m sale en el tiempo m y sube mientras vive; cada hueco enseña el último que le toca
         const efecto = postura.efecto ? EFECTOS[postura.efecto] : undefined;

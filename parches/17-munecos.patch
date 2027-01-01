@@ -1,0 +1,360 @@
+diff --git a/play/src/front/Components/Woka/WokaScene.svelte b/play/src/front/Components/Woka/WokaScene.svelte
+index 8f5c6e6..11c0b28 100644
+--- a/play/src/front/Components/Woka/WokaScene.svelte
++++ b/play/src/front/Components/Woka/WokaScene.svelte
+@@ -6,17 +6,15 @@
+     import { gameManager } from "../../Phaser/Game/GameManager";
+     import { connectionManager } from "../../Connection/ConnectionManager";
+     import { selectCharacterSceneVisibleStore } from "../../Stores/SelectCharacterStore";
+-    import WokaSelectScene from "./WokaSelectScene.svelte";
+-    import WokaCustomizeScene from "./WokaCustomizeScene.svelte";
++    import EditorDeMuneco from "../Hotspot/Muneco/EditorDeMuneco.svelte";
+ 
+-    let buildOwnWoka = $state(false);
+     let error: string | null = $state(null);
+ 
+     async function saveAndContinue(texturesId: string[]) {
+         error = null; // Reset error message
+         try {
+             if (!areCharacterTexturesValid(texturesId)) {
+-                error = "Invalid character textures";
++                error = "Ese muñeco no es válido.";
+                 return;
+             }
+ 
+@@ -28,15 +26,7 @@
+             gameManager.goToNextScene(SelectCharacterSceneName);
+         } catch (err) {
+             console.error("Error saving textures:", err);
+-            error = "Failed to save character customization";
+-        }
+-    }
+-
+-    // Function to handle keyboard navigation
+-    function useKeyboardNavigation(event: KeyboardEvent) {
+-        if (event.key === "Escape") {
+-            event.preventDefault();
+-            buildOwnWoka = false; // Go back to the selection scene
++            error = "No se ha podido guardar tu muñeco. Vuelve a probar.";
+         }
+     }
+ 
+@@ -44,32 +34,16 @@
+ 
+     onMount(() => {
+         mounted = true;
+-        // Get the current textures
+-        const currentTextures = gameManager.getCharacterTextureIds();
+-        if (currentTextures && currentTextures.length > 1) {
+-            buildOwnWoka = true; // If there are textures, we assume the user wants to customize their Woka
+-        }
+-        // Add keyboard navigation listener
+-        window.addEventListener("keydown", useKeyboardNavigation);
+     });
+ 
+     onDestroy(() => {
+         mounted = false;
+         // Clean up the scene visibility store when the component is destroyed
+         selectCharacterSceneVisibleStore.set(false);
+-        // Remove keyboard navigation listener
+-        window.removeEventListener("keydown", useKeyboardNavigation);
+     });
+ </script>
+ 
++<!-- HOT SPOT S.L.: una sola pantalla, la nuestra, en vez de las dos de WorkAdventure (elegir uno hecho y «personalizar») -->
+ {#if mounted}
+-    {#if buildOwnWoka}
+-        <WokaCustomizeScene back={() => (buildOwnWoka = false)} {saveAndContinue} />
+-    {:else}
+-        <WokaSelectScene customize={() => (buildOwnWoka = true)} {saveAndContinue} />
+-    {/if}
+-{/if}
+-
+-{#if error}
+-    <p class="text-center text-danger-800 p-0 m-0">{error}</p>
++    <EditorDeMuneco guardar={saveAndContinue} {error} />
+ {/if}
+diff --git a/play/src/front/Phaser/Entity/Character.ts b/play/src/front/Phaser/Entity/Character.ts
+index cb8be71..263237a 100644
+--- a/play/src/front/Phaser/Entity/Character.ts
++++ b/play/src/front/Phaser/Entity/Character.ts
+@@ -19,9 +19,11 @@ import { ProtobufClientUtils } from "../../Network/ProtobufClientUtils";
+ import { WOKA_SPEED } from "../../Enum/EnvironmentVariable";
+ 
+ import { UsernameDisplay } from "../Components/UsernameDisplay";
++import { ALTO_MUNECO, esMuneco, ORIGEN_Y } from "../../../common/Hotspot/munecos";
++import { PLAYER_NAME_HEIGHT } from "../Components/UsernameDisplaySizes";
++import { coronilla, retrato } from "./Retrato";
+ import { lazyLoadPlayerCharacterTextures } from "./PlayerTexturesLoadingManager";
+ import { Acciones } from "./Acciones";
+-import { PLAYER_NAME_HEIGHT } from "../Components/UsernameDisplaySizes";
+ import { SpeechBubble } from "./SpeechBubble";
+ import { SpeechDomElement } from "./SpeechDomElement";
+ import { ThinkingCloud } from "./ThinkingCloud";
+@@ -36,12 +38,6 @@ import Body = Phaser.Physics.Arcade.Body;
+ 
+ const playerNameY = -18;
+ 
+-// HOT SPOT S.L.: los muñecos propios (texturas «hs-…») están dibujados a 1 px por punto, como los personajes del
+-// mapa antes de ampliarlo, así que se muestran al doble y apoyados en los pies. Su nombre va más alto.
+-const HOTSPOT_TEXTURE_PREFIX = "hs-";
+-const HOTSPOT_SCALE = 2;
+-const HOTSPOT_ORIGIN_Y = 0.75;
+-const hotspotPlayerNameY = -31;
+ const interactiveRadius = 25;
+ 
+ export const CHARACTER_BODY_WIDTH = 16;
+@@ -328,15 +324,10 @@ export abstract class Character extends Container implements OutlineableInterfac
+         const sprites = Array.from(this.sprites.values()).map((sprite) => {
+             return { sprite, frame: 1 };
+         });
+-        // La foto del muñeco (lista de personas, chat…) se hace a tamaño real, sin la ampliación del juego.
+-        if (this.hotspotTextures) {
+-            sprites.forEach(({ sprite }) => sprite.setScale(1).setOrigin(0.5, 0.5));
+-        }
+-        const snapshot = TexturesHelper.getSnapshot(this.scene, ...sprites);
+-        if (this.hotspotTextures) {
+-            sprites.forEach(({ sprite }) => sprite.setScale(HOTSPOT_SCALE).setOrigin(0.5, HOTSPOT_ORIGIN_Y));
+-        }
+-        return snapshot.catch((reason) => {
++        // HOT SPOT S.L.: la foto de los muñecos de la casa es su cara
++        const foto = retrato(this.scene, this.sprites.keys());
++        if (foto) return foto;
++        return TexturesHelper.getSnapshot(this.scene, ...sprites).catch((reason) => {
+             console.warn(reason);
+             for (const sprite of this.sprites.values()) {
+                 // we can be sure that either predefined woka or body texture is at this point loaded
+@@ -367,25 +358,29 @@ export abstract class Character extends Container implements OutlineableInterfac
+         this.companion = new Companion(this.scene, this.x, this.y, texturePromise);
+     }
+ 
+-    private hotspotTextures = false;
++    /** Si es un muñeco de la casa («hs3-…», ver common/Hotspot/munecos.ts) y no uno de WorkAdventure. */
++    public deLaCasa = false;
++    private alturaDelNombre = playerNameY;
+ 
+     public get playerNameOffsetY(): number {
+-        return this.hotspotTextures ? hotspotPlayerNameY : playerNameY;
++        return this.alturaDelNombre;
+     }
+ 
+     private addTextures(textures: string[], frame?: string | number): void {
+         if (textures.length < 1) {
+             throw new CharacterTextureError("No texture given");
+         }
+-        this.hotspotTextures = textures.some((texture) => texture.startsWith(HOTSPOT_TEXTURE_PREFIX));
++        this.deLaCasa = textures.some(esMuneco);
+ 
+         for (const texture of textures) {
+             if (this.scene && !this.scene.textures.exists(texture)) {
+                 throw new CharacterTextureError(`Texture "${texture}" not found`);
+             }
+             const sprite = new Sprite(this.scene, 0, 0, texture, frame);
+-            if (this.hotspotTextures) {
+-                sprite.setScale(HOTSPOT_SCALE).setOrigin(0.5, HOTSPOT_ORIGIN_Y);
++            if (this.deLaCasa) {
++                // pisa donde pisan todos, y el nombre va justo encima de su pelo o de su gorro
++                sprite.setOrigin(0.5, ORIGEN_Y);
++                this.alturaDelNombre = coronilla(this.scene, texture) - ORIGEN_Y * ALTO_MUNECO - 1;
+             }
+             this.add(sprite);
+             getPlayerAnimations(texture).forEach((d) => {
+@@ -417,6 +412,8 @@ export abstract class Character extends Container implements OutlineableInterfac
+                 return;
+             }
+             const directionStr = ProtobufClientUtils.toDirectionString(direction);
++            // los de la casa no tienen dibujos de la izquierda: son los de la derecha, del revés
++            if (this.deLaCasa) sprite.setFlipX(direction === PositionMessage_Direction.LEFT);
+             if (moving && (!sprite.anims.currentAnim || sprite.anims.currentAnim.key !== directionStr)) {
+                 sprite.play(texture + "-" + directionStr + "-" + PlayerAnimationTypes.Walk, true);
+             } else if (!moving) {
+diff --git a/play/src/front/Phaser/Entity/CharacterLayerManager.ts b/play/src/front/Phaser/Entity/CharacterLayerManager.ts
+index e5c7738..343f22c 100644
+--- a/play/src/front/Phaser/Entity/CharacterLayerManager.ts
++++ b/play/src/front/Phaser/Entity/CharacterLayerManager.ts
+@@ -5,6 +5,7 @@ import { TexturesHelper } from "../Helpers/TexturesHelper";
+ import { CharacterTextureError } from "../../Exception/CharacterTextureError";
+ import { gameManager } from "../Game/GameManager";
+ import { lazyLoadPlayerCharacterTextures } from "./PlayerTexturesLoadingManager";
++import { retrato } from "./Retrato";
+ 
+ import Sprite = Phaser.GameObjects.Sprite;
+ 
+@@ -50,6 +51,8 @@ export class CharacterLayerManager {
+     }
+ 
+     private static async getSnapshot(scene: GameScene, sprites: Map<string, Sprite>): Promise<string> {
++        const foto = retrato(scene, sprites.keys()); // HOT SPOT S.L.: la cara, si es un muñeco de la casa
++        if (foto) return foto;
+         return TexturesHelper.getSnapshot(
+             scene,
+             ...Array.from(sprites.values()).map((sprite) => ({ sprite, frame: 1 })),
+diff --git a/play/src/front/Phaser/Entity/PlayerTexturesLoadingManager.ts b/play/src/front/Phaser/Entity/PlayerTexturesLoadingManager.ts
+index faf1c3c..9e0f50e 100644
+--- a/play/src/front/Phaser/Entity/PlayerTexturesLoadingManager.ts
++++ b/play/src/front/Phaser/Entity/PlayerTexturesLoadingManager.ts
+@@ -1,5 +1,6 @@
+ import * as Phaser from "phaser";
+ import { CancelablePromise } from "cancelable-promise";
++import { ALTO_MUNECO, ANCHO_MUNECO, esMuneco } from "../../../common/Hotspot/munecos";
+ import type { SuperLoaderPlugin } from "../Services/SuperLoaderPlugin";
+ import { PlayerTexturesKey } from "./PlayerTextures";
+ import type { WokaTextureDescriptionInterface, PlayerTextures } from "./PlayerTextures";
+@@ -12,6 +13,10 @@ export interface FrameConfig {
+     frameHeight: number;
+ }
+ 
++/** HOT SPOT S.L.: los muñecos de la casa tienen los fotogramas más grandes que los de WorkAdventure. */
++const fotograma = (id: string): FrameConfig =>
++    esMuneco(id) ? { frameWidth: ANCHO_MUNECO, frameHeight: ALTO_MUNECO } : { frameWidth: 32, frameHeight: 32 };
++
+ export const loadAllLayers = (
+     load: LoaderPlugin,
+     playerTextures: PlayerTextures,
+@@ -25,7 +30,7 @@ export const loadAllLayers = (
+                 console.warn("Player resource has no URL", textureDescriptor);
+                 return;
+             }
+-            load.spritesheet(textureDescriptor.id, textureDescriptor.url, { frameWidth: 32, frameHeight: 32 });
++            load.spritesheet(textureDescriptor.id, textureDescriptor.url, fotograma(textureDescriptor.id));
+         });
+         returnArray.push(layerArray);
+     });
+@@ -41,7 +46,7 @@ export const loadAllDefaultModels = (
+             console.warn("Player resource has no URL", playerResource);
+             return;
+         }
+-        load.spritesheet(playerResource.id, playerResource.url, { frameWidth: 32, frameHeight: 32 });
++        load.spritesheet(playerResource.id, playerResource.url, fotograma(playerResource.id));
+     });
+     return returnArray;
+ };
+@@ -50,10 +55,7 @@ export const loadWokaTexture = (
+     superLoaderPlugin: SuperLoaderPlugin,
+     texture: WokaTextureDescriptionInterface,
+ ): CancelablePromise<Texture> => {
+-    return superLoaderPlugin.spritesheet(texture.id, texture.url, {
+-        frameWidth: 32,
+-        frameHeight: 32,
+-    });
++    return superLoaderPlugin.spritesheet(texture.id, texture.url, fotograma(texture.id));
+ };
+ 
+ export const lazyLoadPlayerCharacterTextures = (
+@@ -62,12 +64,7 @@ export const lazyLoadPlayerCharacterTextures = (
+ ): CancelablePromise<string[]> => {
+     const promisesList: CancelablePromise<Texture>[] = [];
+     for (const texture of textures) {
+-        promisesList.push(
+-            superLoaderPlugin.spritesheet(texture.id, texture.url, {
+-                frameWidth: 32,
+-                frameHeight: 32,
+-            }),
+-        );
++        promisesList.push(superLoaderPlugin.spritesheet(texture.id, texture.url, fotograma(texture.id)));
+     }
+     const returnPromise: CancelablePromise<Texture[]> = CancelablePromise.all(promisesList);
+ 
+diff --git a/play/src/front/Phaser/Game/DepthIndexes.ts b/play/src/front/Phaser/Game/DepthIndexes.ts
+index 81c52d0..2ab7090 100644
+--- a/play/src/front/Phaser/Game/DepthIndexes.ts
++++ b/play/src/front/Phaser/Game/DepthIndexes.ts
+@@ -4,7 +4,8 @@ export const DEPTH_TILE_INDEX = 0;
+ //Note: Player characters use their y coordinate as their depth to simulate a perspective.
+ //See the Character class.
+ export const DEPTH_OVERLAY_INDEX = 1_000_000;
+-export const DEPTH_CONVERSATION_BUBBLE_INDEX = 1_050_000;
++// HOT SPOT S.L.: el círculo de la conversación va en el suelo, por debajo de la gente (por encima, los dejaba descoloridos)
++export const DEPTH_CONVERSATION_BUBBLE_INDEX = 1;
+ export const DEPTH_INGAME_TEXT_INDEX = 1_100_000;
+ /** Map editor area previews (zones) – above overlay layers so they are always visible when the map editor is open. */
+ export const DEPTH_MAP_EDITOR_AREAS_INDEX = 1_150_000;
+diff --git a/play/src/front/Phaser/Player/Animation.ts b/play/src/front/Phaser/Player/Animation.ts
+index 71970ae..f4a1315 100644
+--- a/play/src/front/Phaser/Player/Animation.ts
++++ b/play/src/front/Phaser/Player/Animation.ts
+@@ -1,3 +1,5 @@
++import { esMuneco, fotogramaDe, fotogramaDelParpadeo } from "../../../common/Hotspot/munecos";
++
+ /*export enum PlayerAnimationDirections {
+     Down = "down",
+     Left = "left",
+@@ -17,7 +19,35 @@ export interface AnimationData {
+     frames: number[];
+ }
+ 
++/**
++ * Las animaciones de un muñeco de la casa. Las de la izquierda son las de la derecha: Character les da la vuelta. Quieto, de vez
++ * en cuando parpadea.
++ */
++function animacionesDeMuneco(name: string): AnimationData[] {
++    return (["down", "left", "right", "up"] as const).flatMap((hacia) => {
++        const lado = hacia === "down" ? "d" : hacia === "up" ? "u" : "r";
++        const quieto = fotogramaDe(`quieto-${lado}`);
++        return [
++            {
++                key: `${name}-${hacia}-${PlayerAnimationTypes.Walk}`,
++                frameModel: name,
++                frames: ([0, 1, 2, 3] as const).map((i) => fotogramaDe(`anda${i}-${lado}`)),
++                frameRate: 8,
++                repeat: -1,
++            },
++            {
++                key: `${name}-${hacia}-${PlayerAnimationTypes.Idle}`,
++                frameModel: name,
++                frames: lado === "u" ? [quieto] : [...new Array<number>(27).fill(quieto), fotogramaDelParpadeo(lado)],
++                frameRate: 8,
++                repeat: -1,
++            },
++        ];
++    });
++}
++
+ export function getPlayerAnimations(name: string): AnimationData[] {
++    if (esMuneco(name)) return animacionesDeMuneco(name);
+     return [
+         {
+             key: `${name}-down-${PlayerAnimationTypes.Walk}`,
+diff --git a/play/src/pusher/app.ts b/play/src/pusher/app.ts
+index b3ba1e5..41c3be7 100644
+--- a/play/src/pusher/app.ts
++++ b/play/src/pusher/app.ts
+@@ -29,6 +29,7 @@ import { jwtTokenManager } from "./services/JWTTokenManager";
+ import { CompanionService } from "./services/CompanionService";
+ import { WokaService } from "./services/WokaService";
+ import { UserController } from "./controllers/UserController";
++import { MunecosController } from "./controllers/MunecosController";
+ import { MatrixRoomAreaController } from "./controllers/MatrixRoomAreaController";
+ import { LocalScriptController } from "./controllers/LocalScriptController";
+ import { LivekitWebhookController } from "./controllers/LivekitWebhookController";
+@@ -112,6 +113,8 @@ class App {
+         new FrontController(this.app);
+         new UserController(this.app);
+         new MatrixRoomAreaController(this.app);
++        // HOT SPOT S.L.: los muñecos se pintan aquí, a partir de su receta
++        new MunecosController(this.app, path);
+ 
+         const staticOptions = {
+             extensions: [
+diff --git a/play/src/pusher/services/LocalWokaService.ts b/play/src/pusher/services/LocalWokaService.ts
+index d0900f0..f0859d4 100644
+--- a/play/src/pusher/services/LocalWokaService.ts
++++ b/play/src/pusher/services/LocalWokaService.ts
+@@ -1,6 +1,7 @@
+ import fs from "fs/promises";
+ import type { WokaDetail, WokaList } from "@workadventure/messages";
+ import { wokaPartNames } from "@workadventure/messages";
++import { texturaDelMuneco } from "../controllers/MunecosController";
+ import type { WokaServiceInterface } from "./WokaServiceInterface";
+ 
+ class LocalWokaService implements WokaServiceInterface {
+@@ -39,6 +40,9 @@ class LocalWokaService implements WokaServiceInterface {
+         if (textureIds.length === 0) {
+             return undefined;
+         }
++        // los muñecos de la casa: una receta, o uno de los de antes, que pasa a su parecido de ahora
++        const muneco = texturaDelMuneco(textureIds);
++        if (muneco) return [muneco];
+         const wokaData: WokaList = await this.loadWokaData();
+         const textures = new Map<string, string>();
+         const searchIds = new Set(textureIds);

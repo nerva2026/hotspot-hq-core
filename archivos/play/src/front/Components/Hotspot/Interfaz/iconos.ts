@@ -37,6 +37,10 @@ export const ICONOS = {
     puerta: "M6 21V4h12v17M3 21h18M14.500 12v.5",
     abrir: "M9 5H5v14h14v-4M13 5h6v6M19 5l-8 8",
     parar: "M7 7h10v10H7z",
+    girar: "M4 12a8 3.500 0 1 0 4-3M8 5.500V9h3.500",
+    anda: "M14.500 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM12 8l-1 6 3.500 3 .5 4M11 14l-2 3-3 3.500M12 8.500L8 10.500V14M12.500 9l2.500 3 3 .5",
+    deshacer: "M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4",
+    dado: "M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8.500 8.500v.01M15.500 8.500v.01M12 12v.01M8.500 15.500v.01M15.500 15.500v.01",
 } as const;
 
 export type NombreDeIcono = keyof typeof ICONOS;

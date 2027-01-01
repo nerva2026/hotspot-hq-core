@@ -33,27 +33,41 @@ export type Destacada = { icono: NombreDeIcono; titulo: string; texto: string };
 export const peticionDeNovedades = writable(0);
 export const abrirNovedades = (): void => peticionDeNovedades.update((n) => n + 1);
 
-export const VERSION = "v0.5.1";
+export const VERSION = "v0.6.0";
 
 /** La versión de la que habla el aviso de bienvenida (ver arriba). */
-export const VERSION_DEL_AVISO = "v0.5.1";
+export const VERSION_DEL_AVISO = "v0.6.0";
 
 /** El día que se publicó (como se escribe en el histórico). */
 export const FECHA = "1 ene 2027";
 
-export const TITULO = "Don Balance ya contesta";
+export const TITULO = "Nueva oficina y nuevos muñecos";
 
 export const DESTACADAS: Destacada[] = [
     {
-        icono: "chat",
-        titulo: "Habla con Don Balance",
-        texto: "Acércate a su mesa, en Admin, y escríbele. Te contesta ahí mismo.",
+        icono: "persona",
+        titulo: "Personalización de los muñecos",
+        texto: "Nuevo editor con cerca de 200 piezas y 62 colores. Disponible en «Más», «Mi muñeco».",
+    },
+    {
+        icono: "nuevo",
+        titulo: "Rediseño completo de la oficina",
+        texto: "Todas las salas y el mobiliario se han dibujado de nuevo, con el doble de detalle.",
+    },
+    {
+        icono: "baila",
+        titulo: "Nuevas animaciones",
+        texto: "Movimientos propios para sentarse, bailar, saludar, aplaudir y beber.",
     },
 ];
 
 export const NOVEDADES: Novedad[] = [
-    "Los socios tienen en su mesa el mismo chat que en Administración, con su historial.",
-    "El resto puede charlar con él. De las cuentas, eso sí, no suelta prenda.",
+    "Los muñecos anteriores se han adaptado automáticamente al nuevo estilo.",
+    "El editor permite guardar varios looks y recuperarlos en cualquier momento.",
+    "La iluminación de la oficina cambia a lo largo del día.",
+    "El estudio incorpora una pista de baile iluminada.",
+    "Bombo, la Jefa de Producción y Don Balance se han rediseñado en el mismo estilo.",
+    "La distribución se mantiene: salas, asientos y objetos siguen en su sitio.",
 ];
 
 /** Lo que pone encima del histórico. */
@@ -65,6 +79,16 @@ export const TITULO_DEL_HISTORICO = "Histórico de versiones"; // PROVISIONAL-v0
  * al final.
  */
 export const HISTORICO: VersionAnterior[] = [
+    {
+        version: "v0.5.1",
+        fecha: "1 ene 2027",
+        destacado: "Don Balance ya contesta",
+        novedades: [
+            "Acércate a la mesa de Don Balance, en Admin, y escríbele. Te contesta ahí mismo.",
+            "Los socios tienen en su mesa el mismo chat que en Administración, con su historial.",
+            "El resto puede charlar con él. De las cuentas, eso sí, no suelta prenda.",
+        ],
+    },
     {
         version: "v0.5.0",
         fecha: "1 ene 2027",
